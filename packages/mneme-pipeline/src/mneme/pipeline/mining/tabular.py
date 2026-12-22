@@ -150,25 +150,12 @@ def load_mapping(path: Path) -> dict[str, Any]:
     return mapping
 
 
-def mine_tabular(
-    input_path: str | Path,
-    mapping_path: str | Path,
-    *,
-    title: str | None = None,
-    doi: str | None = None,
-    pmid: str | None = None,
-) -> MiningResult:
-    """Extract normalized observations from a CSV or XLSX source-data file."""
-    source_path = Path(input_path)
-    mapping_file = Path(mapping_path)
-    mapping_bytes = mapping_file.read_bytes()
-    mapping = json.loads(mapping_bytes.decode("utf-8"))
-    profile: StudyProfile = get_profile(str(mapping.get("profile")))
+def prepare_mapping(mapping: dict[str, Any], profile: StudyProfile) -> tuple[dict[str, str], dict[str, Any], list[str]]:
+    """Validate mapping roles against a study profile."""
     if mapping.get("profile_version") not in (None, profile.version):
         raise ValueError(
             f"mapping targets profile version {mapping.get('profile_version')!r}, installed is {profile.version!r}"
         )
-
     columns: dict[str, str] = {str(role): str(header) for role, header in mapping["columns"].items()}
     unknown_roles = sorted(set(columns) - set(SCALAR_ROLES))
     if unknown_roles:
@@ -176,51 +163,48 @@ def mine_tabular(
     missing_required = [role for role in profile.required_fields if role not in columns]
     if missing_required:
         raise ValueError(f"mapping lacks required fields for {profile.name}: {', '.join(missing_required)}")
-
     defaults: dict[str, Any] = dict(mapping.get("defaults") or {})
     context_columns: list[str] = list(mapping.get("context_columns") or [])
-    header_row = int(mapping.get("header_row", 1))
-    source_sha = sha256_file(source_path)
-    mapping_sha = sha256_bytes(mapping_bytes)
-    dataset_id = (
-        "ds_"
-        + sha256_bytes(f"{source_sha}|{mapping_sha}|{profile.name}|{profile.version}|{PARSER_VERSION}".encode())[:16]
-    )
+    return columns, defaults, context_columns
 
-    headers: list[str] | None = None
-    rows: list[tuple[str, int, list[str]]] = []
-    for sheet, row_number, values in _iter_rows(source_path, mapping):
-        if row_number == header_row:
-            headers = values
-            break
-        if row_number > header_row:
-            break
-    if headers is None:
-        raise ValueError(f"header row {header_row} not found in {source_path.name}")
+
+def resolve_columns(
+    columns: dict[str, str], headers: list[str], source_name: str
+) -> tuple[dict[str, int], dict[str, int | None]]:
+    """Resolve mapped header names to column indexes."""
     header_lookup: dict[str, int] = {}
     for index, header in enumerate(headers):
         key = _header_key(header)
         if not key:
             continue
         if key in header_lookup:
-            raise ValueError(f"duplicate header {header!r} in {source_path.name}")
+            raise ValueError(f"duplicate header {header!r} in {source_name}")
         header_lookup[key] = index
-
     role_columns: dict[str, int] = {}
     for role, header in columns.items():
         key = _header_key(header)
         if key not in header_lookup:
-            raise ValueError(f"mapped header {header!r} for {role} not found in {source_path.name}")
+            raise ValueError(f"mapped header {header!r} for {role} not found in {source_name}")
         role_columns[role] = header_lookup[key]
+    return role_columns, header_lookup
+
+
+def observations_from_table(
+    profile: StudyProfile,
+    mapping: dict[str, Any],
+    headers: list[str],
+    rows: list[tuple[str, int, list[str]]],
+    *,
+    dataset_id: str,
+    source_filename: str,
+    source_sha256: str,
+    sheet_extra: dict[str, dict[str, Any]] | None = None,
+) -> tuple[list[Observation], list[dict[str, Any]]]:
+    """Normalize table rows into observations with shared provenance rules."""
+    columns, defaults, context_columns = prepare_mapping(mapping, profile)
+    role_columns, header_lookup = resolve_columns(columns, headers, source_filename)
     context_indexes = {header: header_lookup.get(_header_key(header)) for header in context_columns}
-
-    for sheet, row_number, values in _iter_rows(source_path, mapping):
-        if row_number <= header_row:
-            continue
-        if not any(value.strip() for value in values):
-            continue
-        rows.append((sheet, row_number, values))
-
+    sheet_extra = sheet_extra or {}
     observations: list[Observation] = []
     skipped: list[dict[str, Any]] = []
     for sheet, row_number, values in rows:
@@ -332,14 +316,15 @@ def mine_tabular(
         }
         value_col_index = role_columns["value_raw"] + 1
         source = SourceRef(
-            filename=source_path.name,
-            sha256=source_sha,
+            filename=source_filename,
+            sha256=source_sha256,
             sheet=sheet,
             row=row_number,
             column=column_letter(value_col_index),
             cell=f"{column_letter(value_col_index)}{row_number}",
             header=headers[role_columns["value_raw"]],
             raw_row=raw_row,
+            extra=sheet_extra.get(sheet, {}),
         )
         observation_id = (
             "obs_"
@@ -393,6 +378,58 @@ def mine_tabular(
 
     observations.sort(key=lambda item: item.observation_id)
     skipped.sort(key=lambda item: (item["sheet"], item["row"], item["reason"]))
+    return observations, skipped
+
+
+def mine_tabular(
+    input_path: str | Path,
+    mapping_path: str | Path,
+    *,
+    title: str | None = None,
+    doi: str | None = None,
+    pmid: str | None = None,
+) -> MiningResult:
+    """Extract normalized observations from a CSV or XLSX source-data file."""
+    source_path = Path(input_path)
+    mapping_file = Path(mapping_path)
+    mapping_bytes = mapping_file.read_bytes()
+    mapping = json.loads(mapping_bytes.decode("utf-8"))
+    profile: StudyProfile = get_profile(str(mapping.get("profile")))
+    prepare_mapping(mapping, profile)
+    header_row = int(mapping.get("header_row", 1))
+    source_sha = sha256_file(source_path)
+    mapping_sha = sha256_bytes(mapping_bytes)
+    dataset_id = (
+        "ds_"
+        + sha256_bytes(f"{source_sha}|{mapping_sha}|{profile.name}|{profile.version}|{PARSER_VERSION}".encode())[:16]
+    )
+
+    headers: list[str] | None = None
+    rows: list[tuple[str, int, list[str]]] = []
+    for sheet, row_number, values in _iter_rows(source_path, mapping):
+        if row_number == header_row:
+            headers = values
+            break
+        if row_number > header_row:
+            break
+    if headers is None:
+        raise ValueError(f"header row {header_row} not found in {source_path.name}")
+    for sheet, row_number, values in _iter_rows(source_path, mapping):
+        if row_number <= header_row:
+            continue
+        if not any(value.strip() for value in values):
+            continue
+        rows.append((sheet, row_number, values))
+
+    observations, skipped = observations_from_table(
+        profile,
+        mapping,
+        headers,
+        rows,
+        dataset_id=dataset_id,
+        source_filename=source_path.name,
+        source_sha256=source_sha,
+    )
     dataset = DatasetRecord(
         dataset_id=dataset_id,
         title=title or source_path.stem,

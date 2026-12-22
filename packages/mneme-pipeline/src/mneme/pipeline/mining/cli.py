@@ -10,6 +10,7 @@ from pathlib import Path
 from mneme.core.paths import data_dir
 
 from .export import export_snapshot
+from .pdf_tables import mine_pdf_tables
 from .persist import persist_dataset
 from .profiles import list_profiles
 from .tabular import mine_tabular
@@ -19,8 +20,8 @@ from .verifier import LLMVerifier, VerificationError, verify_observations
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mneme-mine-dataset", description="Mine and verify experimental datasets")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    mine = subparsers.add_parser("mine", help="Extract observations from a CSV or XLSX source file")
-    mine.add_argument("--input", required=True, help="CSV or XLSX source-data file")
+    mine = subparsers.add_parser("mine", help="Extract observations from a CSV, XLSX or PDF source file")
+    mine.add_argument("--input", required=True, help="CSV, XLSX or PDF source file")
     mine.add_argument("--mapping", required=True, help="JSON column mapping and study profile")
     mine.add_argument("--output-dir", default=str(data_dir() / "datasets"))
     mine.add_argument("--title")
@@ -37,7 +38,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run_mine(args: argparse.Namespace) -> int:
-    result = mine_tabular(
+    mine = mine_pdf_tables if Path(args.input).suffix.lower() == ".pdf" else mine_tabular
+    result = mine(
         args.input,
         args.mapping,
         title=args.title,

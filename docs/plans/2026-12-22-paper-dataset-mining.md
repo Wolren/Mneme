@@ -17,7 +17,7 @@ Mine experimental datasets from paper supplements and source-data files into ver
 
 ## Pipeline
 
-1. Read a CSV or XLSX source file and compute its SHA-256 hash.
+1. Read a CSV, XLSX or PDF source file and compute its SHA-256 hash.
 2. Read a JSON column mapping that selects a versioned study profile and maps headers to observation fields.
 3. Parse each value cell with the deterministic normalizer and profile unit rules.
 4. Create one observation per value cell with cell-level provenance, validation flags and a content-addressed ID.
@@ -78,15 +78,15 @@ data/datasets/<dataset_id>/
   manifest.json
 ```
 
-Rows are sorted by observation ID. CSV uses fixed column order and LF line endings. JSON uses sorted keys and compact separators. The manifest records counts, profile and parser versions, source hash, file hashes and verifier metadata. Re-running the same inputs and cached verdicts produces identical snapshot files.
+Rows are sorted by observation ID. CSV uses fixed column order and LF line endings. JSON uses sorted keys and compact separators. The manifest records counts, profile and parser versions, source hash, file hashes and verifier metadata. Re-running the same inputs and cached verdicts produces identical snapshot files. PDF table provenance adds page, table index and extraction method to the cell reference.
 
 ## CLI
 
 ```bash
 uv run mneme-mine-dataset profiles
 uv run mneme-mine-dataset mine \
-  --input packages/mneme-pipeline/tests/fixtures/mining/receptor_affinity.csv \
-  --mapping packages/mneme-pipeline/tests/fixtures/mining/receptor_affinity.mapping.json \
+  --input packages/mneme-pipeline/tests/fixtures/mining/paper_table.pdf \
+  --mapping packages/mneme-pipeline/tests/fixtures/mining/paper_table.mapping.json \
   --output-dir data/datasets \
   --verify-llm \
   --persist
@@ -96,12 +96,12 @@ LLM connection settings use `MNEME_LLM_ENDPOINT`, `MNEME_LLM_MODEL` and optional
 
 ## Verification
 
-- Unit tests cover CSV and XLSX parsing, cell provenance, unit conversions, p-value log conversion, censored values, ranges, SEM capture, validation flags, verifier schema checks, cache reuse, acceptance policy and deterministic CSV, Parquet and manifest output.
+- Unit tests cover CSV, XLSX and PDF table parsing, cell provenance, unit conversions, p-value log conversion, censored values, ranges, SEM capture, validation flags, verifier schema checks, cache reuse, acceptance policy and deterministic CSV, Parquet and manifest output.
 - PostgreSQL integration tests run against a disposable test database when `MNEME_TEST_PG_DSN` is set.
 
 ## Next Steps
 
-1. Add PDF table extraction and OCR outputs behind the same observation and verification contract.
+1. Add OCR handling for scanned PDFs behind the same observation and verification contract.
 2. Add profiles for ADME, toxicology and clinical study designs with dedicated validation rules.
 3. Add source ledger records for papers, supplements and download provenance.
 4. Add batch manifests and cross-dataset snapshot exports.

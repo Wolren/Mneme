@@ -1,0 +1,15 @@
+{
+  "profile": "receptor_affinity",
+  "profile_version": "1.0.0",
+  "page": 1,
+  "table_index": 0,
+  "columns": {
+    "substance_name": "compound",
+    "target_name": "target",
+    "metric": "metric",
+    "value_raw": "value",
+    "unit": "unit",
+    "species": "species",
+    "n": "n"
+  }
+}
