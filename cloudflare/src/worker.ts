@@ -69,14 +69,17 @@ async function substances(env: Env, url: URL) {
   const sort = textOf(url, "sort") === "name" ? "name" : "canonical";
   const limit = limitOf(url, 50, 200);
   const offset = offsetOf(url);
-  const where = query ? "WHERE s.name LIKE ? OR s.id LIKE ?" : "";
+  const where = query
+    ? `WHERE s.name LIKE ? OR s.id LIKE ? OR COALESCE(s.display_name, '') LIKE ?
+       OR EXISTS (SELECT 1 FROM catalog_aliases a WHERE a.substance_id = s.id AND a.alias LIKE ?)`
+    : "";
   const order = sort === "name" ? "s.name ASC" : "canonical_count DESC, s.name ASC";
-  const sql = `SELECT s.id, s.name, s.cid, s.inchikey,
+  const sql = `SELECT s.id, COALESCE(s.display_name, s.name) AS name, s.cid, s.inchikey,
       (SELECT count(*) FROM canonical c WHERE c.substance_id = s.id) AS canonical_count,
       (SELECT count(*) FROM measurements m WHERE m.substance_id = s.id) AS measurement_count
     FROM substances s ${where} ORDER BY ${order} LIMIT ? OFFSET ?`;
   const countSql = `SELECT count(*) AS n FROM substances s ${where}`;
-  const binds = query ? [`%${query}%`, `%${query}%`] : [];
+  const binds = query ? [`%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`] : [];
   const [rows, total] = await Promise.all([
     (query ? env.DB.prepare(sql).bind(...binds, limit, offset) : env.DB.prepare(sql).bind(limit, offset)).all(),
     (query ? env.DB.prepare(countSql).bind(...binds) : env.DB.prepare(countSql)).first<StatsRow>(),
@@ -111,7 +114,7 @@ async function canonical(env: Env, url: URL) {
   const where = conditions.join(" AND ");
   const [rows, total] = await Promise.all([
     env.DB.prepare(
-      `SELECT c.substance_id, s.name AS substance_name, c.target_id, t.name AS target_name, t.gene,
+      `SELECT c.substance_id, COALESCE(s.display_name, s.name) AS substance_name, c.target_id, t.name AS target_name, t.gene,
         c.metric_type, c.action_type, c.signaling_pathway, c.species, c.value_nm, c.pki_value,
         c.relation, c.emax, c.tissue, c.effective_source, c.representative_source,
         c.representative_upstream, c.row_count, c.source_count, c.study_count, c.min_pki,
@@ -164,7 +167,7 @@ async function measurements(env: Env, url: URL) {
   const where = conditions.join(" AND ");
   const [rows, total] = await Promise.all([
     env.DB.prepare(
-      `SELECT m.substance_id, s.name AS substance_name, m.target_id, t.name AS target_name,
+      `SELECT m.substance_id, COALESCE(s.display_name, s.name) AS substance_name, m.target_id, t.name AS target_name,
         t.gene, m.metric_type, m.relation, m.value_nm, m.pki_value, m.emax, m.action_type,
         m.signaling_pathway, m.species, m.tissue, m.source, m.upstream_source, m.evidence_tier,
         m.pmid, m.doi, m.source_url
