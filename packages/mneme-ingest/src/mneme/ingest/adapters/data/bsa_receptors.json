@@ -1,0 +1,497 @@
+{
+  "_source": "GPCRdb receptor list, retrieved 2026-12-22",
+  "receptors": {
+    "5HT1A_HUMAN": {
+      "gene": "HTR1A",
+      "name": "5-HT1A receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P08908"
+    },
+    "5HT1B_HUMAN": {
+      "gene": "HTR1B",
+      "name": "5-HT1B receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P28222"
+    },
+    "5HT2A_HUMAN": {
+      "gene": "HTR2A",
+      "name": "5-HT2A receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P28223"
+    },
+    "5HT2A_RAT": {
+      "gene": "Htr2a",
+      "name": "5-HT2A receptor",
+      "species": "Rattus norvegicus",
+      "uniprot": "P14842"
+    },
+    "5HT2B_HUMAN": {
+      "gene": "HTR2B",
+      "name": "5-HT2B receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P41595"
+    },
+    "5HT2C_HUMAN": {
+      "gene": "HTR2C",
+      "name": "5-HT2C receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P28335"
+    },
+    "5HT7R_HUMAN": {
+      "gene": "HTR7",
+      "name": "5-HT7 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P34969"
+    },
+    "AA1R_HUMAN": {
+      "gene": "ADORA1",
+      "name": "A1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P30542"
+    },
+    "AA2BR_HUMAN": {
+      "gene": "ADORA2B",
+      "name": "A2B receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P29275"
+    },
+    "AA2BR_MOUSE": {
+      "gene": "Adora2b",
+      "name": "A2B receptor",
+      "species": "Mus musculus",
+      "uniprot": "Q60614"
+    },
+    "AA3R_HUMAN": {
+      "gene": "ADORA3",
+      "name": "A3 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P0DMS8"
+    },
+    "ACM1_HUMAN": {
+      "gene": "CHRM1",
+      "name": "M1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P11229"
+    },
+    "ACM2_HUMAN": {
+      "gene": "CHRM2",
+      "name": "M2 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P08172"
+    },
+    "ACM3_HUMAN": {
+      "gene": "CHRM3",
+      "name": "M3 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P20309"
+    },
+    "ACM4_HUMAN": {
+      "gene": "CHRM4",
+      "name": "M4 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P08173"
+    },
+    "ACM5_HUMAN": {
+      "gene": "CHRM5",
+      "name": "M5 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P08912"
+    },
+    "ADA1A_HUMAN": {
+      "gene": "ADRA1A",
+      "name": "α1A-adrenoceptor",
+      "species": "Homo sapiens",
+      "uniprot": "P35348"
+    },
+    "ADA2C_HUMAN": {
+      "gene": "ADRA2C",
+      "name": "α2C-adrenoceptor",
+      "species": "Homo sapiens",
+      "uniprot": "P18825"
+    },
+    "ADRB1_HUMAN": {
+      "gene": "ADRB1",
+      "name": "β1-adrenoceptor",
+      "species": "Homo sapiens",
+      "uniprot": "P08588"
+    },
+    "ADRB2_HUMAN": {
+      "gene": "ADRB2",
+      "name": "β2-adrenoceptor",
+      "species": "Homo sapiens",
+      "uniprot": "P07550"
+    },
+    "AGTR1_HUMAN": {
+      "gene": "AGTR1",
+      "name": "AT1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P30556"
+    },
+    "APJ_HUMAN": {
+      "gene": "APLNR",
+      "name": "apelin receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P35414"
+    },
+    "APJ_RAT": {
+      "gene": "Aplnr",
+      "name": "apelin receptor",
+      "species": "Rattus norvegicus",
+      "uniprot": "Q9JHG3"
+    },
+    "C5AR1_HUMAN": {
+      "gene": "C5AR1",
+      "name": "C5a1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P21730"
+    },
+    "CALCR_HUMAN": {
+      "gene": "CALCR",
+      "name": "CT receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P30988"
+    },
+    "CALRL_HUMAN": {
+      "gene": "CALCRL",
+      "name": "calcitonin receptor-like receptor",
+      "species": "Homo sapiens",
+      "uniprot": "Q16602"
+    },
+    "CASR_RAT": {
+      "gene": "Casr",
+      "name": "CaS receptor",
+      "species": "Rattus norvegicus",
+      "uniprot": "P48442"
+    },
+    "CCR10_HUMAN": {
+      "gene": "CCR10",
+      "name": "CCR10",
+      "species": "Homo sapiens",
+      "uniprot": "P46092"
+    },
+    "CCR1_HUMAN": {
+      "gene": "CCR1",
+      "name": "CCR1",
+      "species": "Homo sapiens",
+      "uniprot": "P32246"
+    },
+    "CCR2_HUMAN": {
+      "gene": "CCR2",
+      "name": "CCR2",
+      "species": "Homo sapiens",
+      "uniprot": "P41597"
+    },
+    "CCR5_HUMAN": {
+      "gene": "CCR5",
+      "name": "CCR5",
+      "species": "Homo sapiens",
+      "uniprot": "P51681"
+    },
+    "CNR1_HUMAN": {
+      "gene": "CNR1",
+      "name": "CB1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P21554"
+    },
+    "CNR2_HUMAN": {
+      "gene": "CNR2",
+      "name": "CB2 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P34972"
+    },
+    "CNR2_MOUSE": {
+      "gene": "Cnr2",
+      "name": "CB2 receptor",
+      "species": "Mus musculus",
+      "uniprot": "P47936"
+    },
+    "CXCR1_HUMAN": {
+      "gene": "CXCR1",
+      "name": "CXCR1",
+      "species": "Homo sapiens",
+      "uniprot": "P25024"
+    },
+    "CXCR2_HUMAN": {
+      "gene": "CXCR2",
+      "name": "CXCR2",
+      "species": "Homo sapiens",
+      "uniprot": "P25025"
+    },
+    "CXCR3_HUMAN": {
+      "gene": "CXCR3",
+      "name": "CXCR3",
+      "species": "Homo sapiens",
+      "uniprot": "P49682"
+    },
+    "CXCR4_HUMAN": {
+      "gene": "CXCR4",
+      "name": "CXCR4",
+      "species": "Homo sapiens",
+      "uniprot": "P61073"
+    },
+    "DRD1_HUMAN": {
+      "gene": "DRD1",
+      "name": "D1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P21728"
+    },
+    "DRD2_HUMAN": {
+      "gene": "DRD2",
+      "name": "D2 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P14416"
+    },
+    "DRD2_MOUSE": {
+      "gene": "Drd2",
+      "name": "D2 receptor",
+      "species": "Mus musculus",
+      "uniprot": "P61168"
+    },
+    "DRD3_HUMAN": {
+      "gene": "DRD3",
+      "name": "D3 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P35462"
+    },
+    "DRD5_HUMAN": {
+      "gene": "DRD5",
+      "name": "D5 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P21918"
+    },
+    "EDNRA_HUMAN": {
+      "gene": "EDNRA",
+      "name": "ETA receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P25101"
+    },
+    "FFAR1_HUMAN": {
+      "gene": "FFAR1",
+      "name": "FFA1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "O14842"
+    },
+    "FPR1_HUMAN": {
+      "gene": "FPR1",
+      "name": "FPR1",
+      "species": "Homo sapiens",
+      "uniprot": "P21462"
+    },
+    "FPR2_HUMAN": {
+      "gene": "FPR2",
+      "name": "FPR2/ALX",
+      "species": "Homo sapiens",
+      "uniprot": "P25090"
+    },
+    "GALR2_HUMAN": {
+      "gene": "GALR2",
+      "name": "GAL2 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "O43603"
+    },
+    "GHSR_HUMAN": {
+      "gene": "GHSR",
+      "name": "ghrelin receptor",
+      "species": "Homo sapiens",
+      "uniprot": "Q92847"
+    },
+    "GLP1R_HUMAN": {
+      "gene": "GLP1R",
+      "name": "GLP-1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P43220"
+    },
+    "GLP1R_MOUSE": {
+      "gene": "Glp1r",
+      "name": "GLP-1 receptor",
+      "species": "Mus musculus",
+      "uniprot": "O35659"
+    },
+    "GLP1R_RAT": {
+      "gene": "Glp1r",
+      "name": "GLP-1 receptor",
+      "species": "Rattus norvegicus",
+      "uniprot": "P32301"
+    },
+    "GLR_HUMAN": {
+      "gene": "GCGR",
+      "name": "glucagon receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P47871"
+    },
+    "GPR84_HUMAN": {
+      "gene": "GPR84",
+      "name": "GPR84",
+      "species": "Homo sapiens",
+      "uniprot": "Q9NQS5"
+    },
+    "HRH3_HUMAN": {
+      "gene": "HRH3",
+      "name": "H3 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "Q9Y5N1"
+    },
+    "HRH4_HUMAN": {
+      "gene": "HRH4",
+      "name": "H4 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "Q9H3N8"
+    },
+    "LPAR1_HUMAN": {
+      "gene": "LPAR1",
+      "name": "LPA1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "Q92633"
+    },
+    "LSHR_HUMAN": {
+      "gene": "LHCGR",
+      "name": "LH receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P22888"
+    },
+    "MC3R_HUMAN": {
+      "gene": "MC3R",
+      "name": "MC3 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P41968"
+    },
+    "MC4R_HUMAN": {
+      "gene": "MC4R",
+      "name": "MC4 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P32245"
+    },
+    "MC5R_HUMAN": {
+      "gene": "MC5R",
+      "name": "MC5 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P33032"
+    },
+    "MSHR_HUMAN": {
+      "gene": "MC1R",
+      "name": "MC1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "Q01726"
+    },
+    "NPSR1_HUMAN": {
+      "gene": "NPSR1",
+      "name": "NPS receptor",
+      "species": "Homo sapiens",
+      "uniprot": "Q6W5P4"
+    },
+    "NPY1R_HUMAN": {
+      "gene": "NPY1R",
+      "name": "Y1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P25929"
+    },
+    "OPRD_HUMAN": {
+      "gene": "OPRD1",
+      "name": "δ receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P41143"
+    },
+    "OPRD_MOUSE": {
+      "gene": "Oprd1",
+      "name": "δ receptor",
+      "species": "Mus musculus",
+      "uniprot": "P32300"
+    },
+    "OPRD_RAT": {
+      "gene": "Oprd1",
+      "name": "δ receptor",
+      "species": "Rattus norvegicus",
+      "uniprot": "P33533"
+    },
+    "OPRK_HUMAN": {
+      "gene": "OPRK1",
+      "name": "κ receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P41145"
+    },
+    "OPRK_MOUSE": {
+      "gene": "Oprk1",
+      "name": "κ receptor",
+      "species": "Mus musculus",
+      "uniprot": "P33534"
+    },
+    "OPRM_HUMAN": {
+      "gene": "OPRM1",
+      "name": "μ receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P35372"
+    },
+    "OPRM_MOUSE": {
+      "gene": "Oprm1",
+      "name": "μ receptor",
+      "species": "Mus musculus",
+      "uniprot": "P42866"
+    },
+    "OPRM_RAT": {
+      "gene": "Oprm1",
+      "name": "μ receptor",
+      "species": "Rattus norvegicus",
+      "uniprot": "P33535"
+    },
+    "OPRX_HUMAN": {
+      "gene": "OPRL1",
+      "name": "NOP receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P41146"
+    },
+    "OXYR_HUMAN": {
+      "gene": "OXTR",
+      "name": "OT receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P30559"
+    },
+    "PAR2_HUMAN": {
+      "gene": "F2RL1",
+      "name": "PAR2",
+      "species": "Homo sapiens",
+      "uniprot": "P55085"
+    },
+    "PE2R2_HUMAN": {
+      "gene": "PTGER2",
+      "name": "EP2 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P43116"
+    },
+    "PE2R4_HUMAN": {
+      "gene": "PTGER4",
+      "name": "EP4 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P35408"
+    },
+    "RXFP1_HUMAN": {
+      "gene": "RXFP1",
+      "name": "RXFP1",
+      "species": "Homo sapiens",
+      "uniprot": "Q9HBX9"
+    },
+    "S1PR1_HUMAN": {
+      "gene": "S1PR1",
+      "name": "S1P1 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P21453"
+    },
+    "V1AR_HUMAN": {
+      "gene": "AVPR1A",
+      "name": "V1A receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P37288"
+    },
+    "V1BR_HUMAN": {
+      "gene": "AVPR1B",
+      "name": "V1B receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P47901"
+    },
+    "V2R_HUMAN": {
+      "gene": "AVPR2",
+      "name": "V2 receptor",
+      "species": "Homo sapiens",
+      "uniprot": "P30518"
+    }
+  }
+}

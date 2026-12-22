@@ -12,16 +12,21 @@ SOURCE_PRIORITY = {
     "gtopdb": 1,
     "bindingdb": 2,
     "chembl": 2,
+    "pdsp": 2,
     "glass2": 3,
+    "bsa": 3,
     "dicl": 3,
     "biolip3": 4,
     "curate_dti": 5,
     "psychedelia": 6,
+    "drugcentral": 8,
+    "papyrus": 8,
+    "multitargetdb": 8,
     "wikipedia": 99,
 }
 
 # Pooled sources are tertiary summaries and never join primary canonical clusters.
-POOLED_SOURCES = frozenset({"wikipedia"})
+POOLED_SOURCES = frozenset({"wikipedia", "drugcentral", "papyrus", "multitargetdb"})
 
 METRIC_TYPES = {"Ki", "Kd", "IC50", "EC50", "EC50_Emax", "Emax", "pKi", "pIC50"}
 

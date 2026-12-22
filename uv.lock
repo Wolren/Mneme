@@ -1683,6 +1683,7 @@ dependencies = [
     { name = "lxml" },
     { name = "mneme-core" },
     { name = "mneme-db" },
+    { name = "openpyxl" },
     { name = "requests" },
 ]
 
@@ -1691,6 +1692,7 @@ requires-dist = [
     { name = "lxml", specifier = "==6.2.1" },
     { name = "mneme-core", editable = "packages/mneme-core" },
     { name = "mneme-db", editable = "packages/mneme-db" },
+    { name = "openpyxl", specifier = "==3.1.5" },
     { name = "requests", specifier = "==2.34.2" },
 ]
 

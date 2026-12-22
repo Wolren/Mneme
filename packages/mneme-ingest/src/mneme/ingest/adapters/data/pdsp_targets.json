@@ -1,0 +1,947 @@
+{
+  "_source": "UniProt reviewed human entries and MNEME seed target dictionary, retrieved 2026-12-22",
+  "aliases": {
+    "5-ht uptake": "SLC6A4",
+    "5-ht1a": "HTR1A",
+    "5-ht1b": "HTR1B",
+    "5-ht1d": "HTR1D",
+    "5-ht1dbeta": "HTR1D",
+    "5-ht1e": "HTR1E",
+    "5-ht1f": "HTR1F",
+    "5-ht2a": "HTR2A",
+    "5-ht2b": "HTR2B",
+    "5-ht2c": "HTR2C",
+    "5-ht2c vgi": "HTR2C",
+    "5-ht2c-ini": "HTR2C",
+    "5-ht3": "HTR3A",
+    "5-ht3a": "HTR3A",
+    "5-ht4": "HTR4",
+    "5-ht4a": "HTR4",
+    "5-ht4b": "HTR4",
+    "5-ht4c": "HTR4",
+    "5-ht4d": "HTR4",
+    "5-ht4hb": "HTR4",
+    "5-ht5a": "HTR5A",
+    "5-ht6": "HTR6",
+    "5-ht7": "HTR7",
+    "5-ht7a": "HTR7",
+    "5-ht7b": "HTR7",
+    "5-ht7l": "HTR7",
+    "5-ht7s": "HTR7",
+    "5ht transporter": "SLC6A4",
+    "a2b2 nicotinic cholinergic": "CHRNA2",
+    "a2b4 nicotinic cholinergic": "CHRNA2",
+    "a3b2 nicotinic cholinergic": "CHRNA3",
+    "a3b4 nicotinic cholinergic": "CHRNA3",
+    "a4b2 nicotinic cholinergic": "CHRNA4",
+    "a4b4 nicotinic cholinergic": "CHRNA4",
+    "acetylcholinesterase, ache": "ACHE",
+    "adenosine a1": "ADORA1",
+    "adenosine a1 high": "ADORA1",
+    "adenosine a1 low": "ADORA1",
+    "adenosine a2": "ADORA2A",
+    "adenosine a2a": "ADORA2A",
+    "adenosine a2b": "ADORA2B",
+    "adenosine a3": "ADORA3",
+    "adenosine transporter": "SLC29A1",
+    "adenosine uptake": "SLC29A1",
+    "alpha 1a adrenergic receptor": "ADRA1A",
+    "alpha 1b adrenergic receptor": "ADRA1B",
+    "alpha 2a adrenergic receptor": "ADRA2A",
+    "alpha 2b adrenergic receptor": "ADRA2B",
+    "alpha 2c adrenergic receptor": "ADRA2C",
+    "alpha-1a": "ADRA1A",
+    "alpha-1b": "ADRA1B",
+    "alpha-1d": "ADRA1D",
+    "alpha-2a": "ADRA2A",
+    "alpha-2b": "ADRA2B",
+    "alpha-2c": "ADRA2C",
+    "alpha1a": "ADRA1A",
+    "alpha1b": "ADRA1B",
+    "alpha1d": "ADRA1D",
+    "alpha2a": "ADRA2A",
+    "alpha2b": "ADRA2B",
+    "alpha2beta2": "CHRNA2",
+    "alpha2beta4": "CHRNA2",
+    "alpha2c": "ADRA2C",
+    "alpha3beta2": "CHRNA3",
+    "alpha3beta4": "CHRNA3",
+    "alpha4beta2": "CHRNA4",
+    "alpha4beta4": "CHRNA4",
+    "arg-vasopressin v1": "AVPR1A",
+    "beta-1": "ADRB1",
+    "beta-2": "ADRB2",
+    "beta-3": "ADRB3",
+    "beta1": "ADRB1",
+    "beta2": "ADRB2",
+    "beta3": "ADRB3",
+    "bombesin bb1": "NMBR",
+    "bombesin bb2": "GRPR",
+    "bombesin bb3": "BRS3",
+    "bradykinin b1": "BDKRB1",
+    "bradykinin b2": "BDKRB2",
+    "cb1": "CNR1",
+    "cb2": "CNR2",
+    "cholecystokinin b": "CCKBR",
+    "choline transporter": "SLC5A7",
+    "cholinergic, nicotinic alpha2beta2": "CHRNA2",
+    "cholinergic, nicotinic alpha2beta4": "CHRNA2",
+    "cholinergic, nicotinic alpha3beta2": "CHRNA3",
+    "cholinergic, nicotinic alpha3beta4": "CHRNA3",
+    "cholinergic, nicotinic alpha3beta4x": "CHRNA3",
+    "cholinergic, nicotinic alpha4beta2": "CHRNA4",
+    "cholinergic, nicotinic alpha4beta4": "CHRNA4",
+    "cholinergic, nicotinic alpha6": "CHRNA6",
+    "cholinergic, nicotinic alpha6beta2": "CHRNA6",
+    "cholinergic, nicotinic alpha6beta4": "CHRNA6",
+    "cholinergic, nicotinic alpha7": "CHRNA7",
+    "d1": "DRD1",
+    "d2": "DRD2",
+    "d3": "DRD3",
+    "d4": "DRD4",
+    "d5": "DRD5",
+    "dat": "SLC6A3",
+    "dopamine d1 high": "DRD1",
+    "dopamine d1 low": "DRD1",
+    "dopamine d1a": "DRD1",
+    "dopamine d1b": "DRD5",
+    "dopamine d2a": "DRD2",
+    "dopamine d2b": "DRD2",
+    "dopamine d4.2": "DRD4",
+    "dopamine d4.4": "DRD4",
+    "dopamine transporter": "SLC6A3",
+    "dopamine1-like": "DRD1",
+    "dopamine2-like": "DRD2",
+    "dor": "OPRD1",
+    "gaba a alpha1": "GABRA1",
+    "gaba a alpha1beta1gamma2": "GABRA1",
+    "gaba a alpha1beta2gamma2": "GABRA1",
+    "gaba a alpha1beta3gamma2": "GABRA1",
+    "gaba a alpha2": "GABRA2",
+    "gaba a alpha2beta1gamma2": "GABRA2",
+    "gaba a alpha2beta2gamma2": "GABRA2",
+    "gaba a alpha2beta3gamma2": "GABRA2",
+    "gaba a alpha3": "GABRA3",
+    "gaba a alpha3beta1gamma2": "GABRA3",
+    "gaba a alpha3beta2gamma2": "GABRA3",
+    "gaba a alpha3beta3gamma2": "GABRA3",
+    "gaba a alpha4beta3gamma2": "GABRA4",
+    "gaba a alpha5": "GABRA5",
+    "gaba a alpha5beta1gamma2": "GABRA5",
+    "gaba a alpha5beta2gamma2": "GABRA5",
+    "gaba a alpha5beta3gamma2": "GABRA5",
+    "gaba a alpha6": "GABRA6",
+    "gaba a alpha6beta2gamma2": "GABRA6",
+    "gaba a alpha6beta3gamma2": "GABRA6",
+    "gaba b": "GABBR1",
+    "gaba b rho 1": "GABRR1",
+    "gaba c": "GABRR1",
+    "gaba transporter": "SLC6A1",
+    "gaba uptake": "SLC6A1",
+    "gabaa alpha1": "GABRA1",
+    "gabaa alpha1beta3gamma2": "GABRA1",
+    "gabaa alpha2": "GABRA2",
+    "gabaa alpha2beta3gamma2": "GABRA2",
+    "gabaa alpha3beta3gamma2": "GABRA3",
+    "gabaa alpha4beta3gamma2": "GABRA4",
+    "gabaa alpha5beta3gamma2": "GABRA5",
+    "gabaa alpha6beta3gamma2": "GABRA6",
+    "glutamate, glur1": "GRIA1",
+    "glutamate, glur2": "GRIA2",
+    "glutamate, glur4": "GRIA4",
+    "glutamate-ampa, glur1": "GRIA1",
+    "glutamate-ampa, glur2 (q/r)": "GRIA2",
+    "glutamate-ampa, glur4c": "GRIA4",
+    "glutamate-nmda": "GRIN1",
+    "glutamate-nmda-channel": "GRIN1",
+    "glutamate-nmda-mk801": "GRIN1",
+    "glutamate-nmda-polyamine": "GRIN1",
+    "glycine-1-transporter": "SLC6A9",
+    "glycine-2-transporter": "SLC6A5",
+    "h1": "HRH1",
+    "h2": "HRH2",
+    "h3": "HRH3",
+    "h4": "HRH4",
+    "h5-ht1a": "HTR1A",
+    "h5-ht2a": "HTR2A",
+    "h5-ht2b": "HTR2B",
+    "histamine h2-gs alpha s": "HRH2",
+    "histamine h3l": "HRH3",
+    "histaminergic h2": "HRH2",
+    "kor": "OPRK1",
+    "m1": "CHRM1",
+    "m2": "CHRM2",
+    "m3": "CHRM3",
+    "m4": "CHRM4",
+    "m5": "CHRM5",
+    "metabotropic glutamate 1a": "GRM1",
+    "metabotropic glutamate 1b": "GRM1",
+    "metabotropic glutamate 1c": "GRM1",
+    "metabotropic glutamate 4a": "GRM4",
+    "metabotropic glutamate 5a": "GRM5",
+    "metabotropic glutamate 5b": "GRM5",
+    "mglur1": "GRM1",
+    "mglur2": "GRM2",
+    "mglur3": "GRM3",
+    "mglur4": "GRM4",
+    "mglur5": "GRM5",
+    "mglur6": "GRM6",
+    "mglur7": "GRM7",
+    "mglur8": "GRM8",
+    "monoamine oxidase a": "MAOA",
+    "monoamine oxidase b": "MAOB",
+    "monoamine oxidaxe a": "MAOA",
+    "monoamine oxidaxe b": "MAOB",
+    "mor": "OPRM1",
+    "muscarinic 1": "CHRM1",
+    "muscarinic 2": "CHRM2",
+    "muscarinic 3": "CHRM3",
+    "muscarinic 4": "CHRM4",
+    "muscarinic 5": "CHRM5",
+    "muscarinic m1": "CHRM1",
+    "muscarinic m2": "CHRM2",
+    "muscarinic m3": "CHRM3",
+    "muscarinic m4": "CHRM4",
+    "muscarinic m5": "CHRM5",
+    "net": "SLC6A2",
+    "neurotensin receptor subtype 1": "NTSR1",
+    "nicotinic alpha2beta2": "CHRNA2",
+    "nicotinic alpha2beta4": "CHRNA2",
+    "nicotinic alpha3beta2": "CHRNA3",
+    "nicotinic alpha3beta4": "CHRNA3",
+    "nicotinic alpha4beta2": "CHRNA4",
+    "nicotinic alpha7": "CHRNA7",
+    "nmda": "GRIN1",
+    "nmda, agonism": "GRIN1",
+    "nmda, glycine": "GRIN1",
+    "nmda, phencyclidine": "GRIN1",
+    "nmda, polyamine": "GRIN1",
+    "nociceptin/orphanin fq, nop receptor": "OPRL1",
+    "norepinephrine transporter": "SLC6A2",
+    "phenylethanolamine-n-methyl transferase, pnmt": "PNMT",
+    "phenylethanolamine-n-methyl transferase, pnmt-3": "PNMT",
+    "purinergic, p2x2": "P2RX2",
+    "purinergic, p2x3": "P2RX3",
+    "purinergic, p2x4": "P2RX4",
+    "purinergic, p2x7": "P2RX7",
+    "r5-ht1a": "HTR1A",
+    "serotonin 5-ht1a": "HTR1A",
+    "serotonin 5-ht2a": "HTR2A",
+    "serotonin 5-ht2b": "HTR2B",
+    "serotonin 5-ht2c": "HTR2C",
+    "serotonin 5-ht7": "HTR7",
+    "serotonin transporter": "SLC6A4",
+    "serotonin uptake": "SLC6A4",
+    "sert": "SLC6A4",
+    "sigma": "SIGMAR1",
+    "sigma 1": "SIGMAR1",
+    "sigma 2": "SIGMART",
+    "sigma 2 receptor": "SIGMART",
+    "sigma-1": "SIGMAR1",
+    "sigma-2": "SIGMART",
+    "sigma-2 pc12": "SIGMART",
+    "taar1": "TAAR1",
+    "trace amine-associated receptor": "TAAR1",
+    "vasopressin v1": "AVPR1A",
+    "vasopressin v3": "AVPR1B",
+    "vmat1": "SLC18A1",
+    "vmat2": "SLC18A2"
+  },
+  "genes": {
+    "ACHE": {
+      "gene": "ACHE",
+      "name": "Acetylcholinesterase",
+      "uniprot": "P22303"
+    },
+    "ADK": {
+      "gene": "ADK",
+      "name": "Adenosine kinase",
+      "uniprot": "P55263"
+    },
+    "ADORA1": {
+      "gene": "ADORA1",
+      "name": "Adenosine receptor A1",
+      "uniprot": "P30542"
+    },
+    "ADORA2A": {
+      "gene": "ADORA2A",
+      "name": "Adenosine receptor A2a",
+      "uniprot": "P29274"
+    },
+    "ADORA2B": {
+      "gene": "ADORA2B",
+      "name": "Adenosine receptor A2b",
+      "uniprot": "P29275"
+    },
+    "ADORA3": {
+      "gene": "ADORA3",
+      "name": "Adenosine receptor A3",
+      "uniprot": "P0DMS8"
+    },
+    "ADRA1A": {
+      "gene": "ADRA1D",
+      "name": "Alpha-1D adrenergic receptor",
+      "uniprot": "P25100"
+    },
+    "ADRA1B": {
+      "gene": "ADRA1B",
+      "name": "Alpha-1B adrenergic receptor",
+      "uniprot": "P35368"
+    },
+    "ADRA1D": {
+      "gene": "ADRA1D",
+      "name": "Alpha-1D adrenergic receptor",
+      "uniprot": "P25100"
+    },
+    "ADRA2A": {
+      "gene": "ADRA2A",
+      "name": "Alpha-2A adrenergic receptor",
+      "uniprot": "P08913"
+    },
+    "ADRA2B": {
+      "gene": "ADRA2B",
+      "name": "Alpha-2B adrenergic receptor",
+      "uniprot": "P18089"
+    },
+    "ADRA2C": {
+      "gene": "ADRA2C",
+      "name": "Alpha-2C adrenergic receptor",
+      "uniprot": "P18825"
+    },
+    "ADRB1": {
+      "gene": "ADRB1",
+      "name": "Beta-1 adrenergic receptor",
+      "uniprot": "P08588"
+    },
+    "ADRB2": {
+      "gene": "ADRB2",
+      "name": "Beta-2 adrenergic receptor",
+      "uniprot": "P07550"
+    },
+    "ADRB3": {
+      "gene": "ADRB3",
+      "name": "Beta-3 adrenergic receptor",
+      "uniprot": "P13945"
+    },
+    "AGTR1": {
+      "gene": "AGTR1",
+      "name": "Angiotensin II type-1 receptor",
+      "uniprot": "P30556"
+    },
+    "AVPR1A": {
+      "gene": "AVPR1A",
+      "name": "Vasopressin V1a receptor",
+      "uniprot": "P37288"
+    },
+    "AVPR1B": {
+      "gene": "AVPR1B",
+      "name": "Vasopressin V1b receptor",
+      "uniprot": "P47901"
+    },
+    "AVPR2": {
+      "gene": "AVPR2",
+      "name": "Vasopressin V2 receptor",
+      "uniprot": "P30518"
+    },
+    "BDKRB1": {
+      "gene": "BDKRB1",
+      "name": "B1 bradykinin receptor",
+      "uniprot": "P46663"
+    },
+    "BDKRB2": {
+      "gene": "BDKRB2",
+      "name": "B2 bradykinin receptor",
+      "uniprot": "P30411"
+    },
+    "BRS3": {
+      "gene": "BRS3",
+      "name": "Bombesin receptor subtype-3",
+      "uniprot": "P32247"
+    },
+    "CACNA1C": {
+      "gene": "CACNA1C",
+      "name": "Voltage-dependent L-type calcium channel subunit alpha-1C",
+      "uniprot": "P10415"
+    },
+    "CCKBR": {
+      "gene": "CCKBR",
+      "name": "Gastrin/cholecystokinin type B receptor",
+      "uniprot": "P32239"
+    },
+    "CHRM1": {
+      "gene": "CHRM1",
+      "name": "Muscarinic acetylcholine receptor M1",
+      "uniprot": "P11229"
+    },
+    "CHRM2": {
+      "gene": "CHRM2",
+      "name": "Muscarinic acetylcholine receptor M2",
+      "uniprot": "P08172"
+    },
+    "CHRM3": {
+      "gene": "CHRM3",
+      "name": "Muscarinic acetylcholine receptor M3",
+      "uniprot": "P20309"
+    },
+    "CHRM4": {
+      "gene": "CHRM4",
+      "name": "Muscarinic acetylcholine receptor M4",
+      "uniprot": "P08173"
+    },
+    "CHRM5": {
+      "gene": "CHRM5",
+      "name": "Muscarinic acetylcholine receptor M5",
+      "uniprot": "P08912"
+    },
+    "CHRNA2": {
+      "gene": "CHRNA2",
+      "name": "Neuronal acetylcholine receptor subunit alpha-2",
+      "uniprot": "Q15822"
+    },
+    "CHRNA3": {
+      "gene": "CHRNA3",
+      "name": "Neuronal acetylcholine receptor subunit alpha-3",
+      "uniprot": "P32297"
+    },
+    "CHRNA4": {
+      "gene": "CHRNA4",
+      "name": "Neuronal acetylcholine receptor subunit alpha-4",
+      "uniprot": "P43681"
+    },
+    "CHRNA5": {
+      "gene": "CHRNA5",
+      "name": "Neuronal acetylcholine receptor subunit alpha-5",
+      "uniprot": "P30532"
+    },
+    "CHRNA6": {
+      "gene": "CHRNA6",
+      "name": "Neuronal acetylcholine receptor subunit alpha-6",
+      "uniprot": "Q15825"
+    },
+    "CHRNA7": {
+      "gene": "CHRNA7",
+      "name": "Neuronal acetylcholine receptor subunit alpha-7",
+      "uniprot": "P36544"
+    },
+    "CHRNB2": {
+      "gene": "CHRNB2",
+      "name": "Neuronal acetylcholine receptor subunit beta-2",
+      "uniprot": "P17787"
+    },
+    "CHRNB3": {
+      "gene": "CHRNB3",
+      "name": "Neuronal acetylcholine receptor subunit beta-3",
+      "uniprot": "Q05901"
+    },
+    "CHRNB4": {
+      "gene": "CHRNB4",
+      "name": "Neuronal acetylcholine receptor subunit beta-4",
+      "uniprot": "P30926"
+    },
+    "CNR1": {
+      "gene": "CNR1",
+      "name": "Cannabinoid receptor 1",
+      "uniprot": "P21554"
+    },
+    "CNR2": {
+      "gene": "CNR2",
+      "name": "Cannabinoid receptor 2",
+      "uniprot": "P34972"
+    },
+    "DRD1": {
+      "gene": "DRD1",
+      "name": "Dopamine receptor D1",
+      "uniprot": "P21728"
+    },
+    "DRD2": {
+      "gene": "DRD2",
+      "name": "Dopamine receptor D2",
+      "uniprot": "P14416"
+    },
+    "DRD3": {
+      "gene": "DRD3",
+      "name": "Dopamine receptor D3",
+      "uniprot": "P35462"
+    },
+    "DRD4": {
+      "gene": "DRD4",
+      "name": "Dopamine receptor D4",
+      "uniprot": "P21917"
+    },
+    "DRD5": {
+      "gene": "DRD5",
+      "name": "Dopamine receptor D5",
+      "uniprot": "P21918"
+    },
+    "GABBR1": {
+      "gene": "GABBR1",
+      "name": "Gamma-aminobutyric acid type B receptor subunit 1",
+      "uniprot": "Q9UBS5"
+    },
+    "GABBR2": {
+      "gene": "GABBR2",
+      "name": "Gamma-aminobutyric acid type B receptor subunit 2",
+      "uniprot": "O75899"
+    },
+    "GABRA1": {
+      "gene": "GABRA1",
+      "name": "Gamma-aminobutyric acid receptor subunit alpha-1",
+      "uniprot": "P14867"
+    },
+    "GABRA2": {
+      "gene": "GABRA2",
+      "name": "Gamma-aminobutyric acid receptor subunit alpha-2",
+      "uniprot": "P47869"
+    },
+    "GABRA3": {
+      "gene": "GABRA3",
+      "name": "Gamma-aminobutyric acid receptor subunit alpha-3",
+      "uniprot": "P34903"
+    },
+    "GABRA4": {
+      "gene": "GABRA4",
+      "name": "Gamma-aminobutyric acid receptor subunit alpha-4",
+      "uniprot": "P48169"
+    },
+    "GABRA5": {
+      "gene": "GABRA5",
+      "name": "Gamma-aminobutyric acid receptor subunit alpha-5",
+      "uniprot": "P31644"
+    },
+    "GABRA6": {
+      "gene": "GABRA6",
+      "name": "Gamma-aminobutyric acid receptor subunit alpha-6",
+      "uniprot": "P14867"
+    },
+    "GABRB1": {
+      "gene": "GABRB1",
+      "name": "Gamma-aminobutyric acid receptor subunit beta-1",
+      "uniprot": "P18505"
+    },
+    "GABRB2": {
+      "gene": "GABRB2",
+      "name": "Gamma-aminobutyric acid receptor subunit beta-2",
+      "uniprot": "P47870"
+    },
+    "GABRE": {
+      "gene": "GABRE",
+      "name": "Gamma-aminobutyric acid receptor subunit epsilon",
+      "uniprot": "Q16458"
+    },
+    "GABRG2": {
+      "gene": "GABRG2",
+      "name": "Gamma-aminobutyric acid receptor subunit gamma-2",
+      "uniprot": "Q99928"
+    },
+    "GABRG3": {
+      "gene": "GABRG3",
+      "name": "Gamma-aminobutyric acid receptor subunit gamma-3",
+      "uniprot": "P14869"
+    },
+    "GABRR1": {
+      "gene": "GABRR1",
+      "name": "Gamma-aminobutyric acid receptor subunit rho-1",
+      "uniprot": "P24046"
+    },
+    "GABRR2": {
+      "gene": "GABRR2",
+      "name": "Gamma-aminobutyric acid receptor subunit rho-2",
+      "uniprot": "P28476"
+    },
+    "GABRR3": {
+      "gene": "GABRR3",
+      "name": "Gamma-aminobutyric acid receptor subunit rho-3",
+      "uniprot": "A8MPY1"
+    },
+    "GRIA1": {
+      "gene": "GRIA1",
+      "name": "Glutamate receptor 1",
+      "uniprot": "P42261"
+    },
+    "GRIA2": {
+      "gene": "GRIA2",
+      "name": "Glutamate receptor 2",
+      "uniprot": "P42262"
+    },
+    "GRIA3": {
+      "gene": "GRIA3",
+      "name": "Glutamate receptor 3",
+      "uniprot": "P42263"
+    },
+    "GRIA4": {
+      "gene": "GRIA4",
+      "name": "Glutamate receptor 4",
+      "uniprot": "P48058"
+    },
+    "GRIK1": {
+      "gene": "GRIK1",
+      "name": "Glutamate receptor ionotropic, kainate 1",
+      "uniprot": "P39086"
+    },
+    "GRIK2": {
+      "gene": "GRIK2",
+      "name": "Glutamate receptor ionotropic, kainate 2",
+      "uniprot": "Q13002"
+    },
+    "GRIK4": {
+      "gene": "GRIK4",
+      "name": "Glutamate receptor ionotropic, kainate 4",
+      "uniprot": "Q16099"
+    },
+    "GRIK5": {
+      "gene": "GRIK5",
+      "name": "Glutamate receptor ionotropic, kainate 5",
+      "uniprot": "Q16478"
+    },
+    "GRIN1": {
+      "gene": "GRIN1",
+      "name": "Glutamate receptor ionotropic, NMDA 1",
+      "uniprot": "Q05586"
+    },
+    "GRIN2A": {
+      "gene": "GRIN2A",
+      "name": "Glutamate receptor ionotropic, NMDA 2A",
+      "uniprot": "Q12879"
+    },
+    "GRIN2B": {
+      "gene": "GRIN2B",
+      "name": "Glutamate receptor ionotropic, NMDA 2B",
+      "uniprot": "Q13224"
+    },
+    "GRIN2C": {
+      "gene": "GRIN2C",
+      "name": "Glutamate receptor ionotropic, NMDA 2C",
+      "uniprot": "Q14957"
+    },
+    "GRIN2D": {
+      "gene": "GRIN2D",
+      "name": "Glutamate receptor ionotropic, NMDA 2D",
+      "uniprot": "O15399"
+    },
+    "GRIN3A": {
+      "gene": "GRIN3A",
+      "name": "Glutamate receptor ionotropic, NMDA 3A",
+      "uniprot": "Q8TCU5"
+    },
+    "GRM1": {
+      "gene": "GRM1",
+      "name": "Metabotropic glutamate receptor 1",
+      "uniprot": "Q13255"
+    },
+    "GRM2": {
+      "gene": "GRM2",
+      "name": "Metabotropic glutamate receptor 2",
+      "uniprot": "Q14416"
+    },
+    "GRM3": {
+      "gene": "GRM3",
+      "name": "Metabotropic glutamate receptor 3",
+      "uniprot": "Q14832"
+    },
+    "GRM4": {
+      "gene": "GRM4",
+      "name": "Metabotropic glutamate receptor 4",
+      "uniprot": "Q14833"
+    },
+    "GRM5": {
+      "gene": "GRM5",
+      "name": "Metabotropic glutamate receptor 5",
+      "uniprot": "P41594"
+    },
+    "GRM6": {
+      "gene": "GRM6",
+      "name": "Metabotropic glutamate receptor 6",
+      "uniprot": "O15303"
+    },
+    "GRM7": {
+      "gene": "GRM7",
+      "name": "Metabotropic glutamate receptor 7",
+      "uniprot": "Q14831"
+    },
+    "GRM8": {
+      "gene": "GRM8",
+      "name": "Metabotropic glutamate receptor 8",
+      "uniprot": "O00222"
+    },
+    "GRPR": {
+      "gene": "GRPR",
+      "name": "Gastrin-releasing peptide receptor",
+      "uniprot": "P30550"
+    },
+    "HRH1": {
+      "gene": "HRH1",
+      "name": "Histamine H1 receptor",
+      "uniprot": "P35367"
+    },
+    "HRH2": {
+      "gene": "HRH2",
+      "name": "Histamine H2 receptor",
+      "uniprot": "P25021"
+    },
+    "HRH3": {
+      "gene": "HRH3",
+      "name": "Histamine H3 receptor",
+      "uniprot": "Q9Y5N1"
+    },
+    "HRH4": {
+      "gene": "HRH4",
+      "name": "Histamine H4 receptor",
+      "uniprot": "Q9H3N8"
+    },
+    "HTR1A": {
+      "gene": "HTR1A",
+      "name": "5-hydroxytryptamine receptor 1A",
+      "uniprot": "P08908"
+    },
+    "HTR1B": {
+      "gene": "HTR1B",
+      "name": "5-hydroxytryptamine receptor 1B",
+      "uniprot": "P28222"
+    },
+    "HTR1D": {
+      "gene": "HTR1D",
+      "name": "5-hydroxytryptamine receptor 1D",
+      "uniprot": "P28221"
+    },
+    "HTR1E": {
+      "gene": "HTR1E",
+      "name": "5-hydroxytryptamine receptor 1E",
+      "uniprot": "P28566"
+    },
+    "HTR1F": {
+      "gene": "HTR1F",
+      "name": "5-hydroxytryptamine receptor 1F",
+      "uniprot": "P30939"
+    },
+    "HTR2A": {
+      "gene": "HTR2A",
+      "name": "5-hydroxytryptamine receptor 2A",
+      "uniprot": "P28223"
+    },
+    "HTR2B": {
+      "gene": "HTR2B",
+      "name": "5-hydroxytryptamine receptor 2B",
+      "uniprot": "P41595"
+    },
+    "HTR2C": {
+      "gene": "HTR2C",
+      "name": "5-hydroxytryptamine receptor 2C",
+      "uniprot": "P28335"
+    },
+    "HTR3A": {
+      "gene": "HTR3A",
+      "name": "5-hydroxytryptamine receptor 3A",
+      "uniprot": "P46098"
+    },
+    "HTR4": {
+      "gene": "HTR4",
+      "name": "5-hydroxytryptamine receptor 4",
+      "uniprot": "Q13639"
+    },
+    "HTR5A": {
+      "gene": "HTR5A",
+      "name": "5-hydroxytryptamine receptor 5A",
+      "uniprot": "P47898"
+    },
+    "HTR6": {
+      "gene": "HTR6",
+      "name": "5-hydroxytryptamine receptor 6",
+      "uniprot": "P50406"
+    },
+    "HTR7": {
+      "gene": "HTR7",
+      "name": "5-hydroxytryptamine receptor 7",
+      "uniprot": "P34969"
+    },
+    "KDR": {
+      "gene": "KDR",
+      "name": "Vascular endothelial growth factor receptor 2",
+      "uniprot": "P35968"
+    },
+    "MAOA": {
+      "gene": "MAOA",
+      "name": "Amine oxidase [flavin-containing] A",
+      "uniprot": "P21397"
+    },
+    "MAOB": {
+      "gene": "MAOB",
+      "name": "Amine oxidase [flavin-containing] B",
+      "uniprot": "P27338"
+    },
+    "MTNR1A": {
+      "gene": "MTNR1A",
+      "name": "Melatonin receptor type 1A",
+      "uniprot": "P48039"
+    },
+    "MTNR1B": {
+      "gene": "MTNR1B",
+      "name": "Melatonin receptor type 1B",
+      "uniprot": "P49286"
+    },
+    "NMBR": {
+      "gene": "NMBR",
+      "name": "Neuromedin-B receptor",
+      "uniprot": "P28336"
+    },
+    "NTSR1": {
+      "gene": "NTSR1",
+      "name": "Neurotensin receptor type 1",
+      "uniprot": "P30989"
+    },
+    "NTSR2": {
+      "gene": "NTSR2",
+      "name": "Neurotensin receptor type 2",
+      "uniprot": "O95665"
+    },
+    "OPRD1": {
+      "gene": "OPRD1",
+      "name": "Delta-opioid receptor",
+      "uniprot": "P41143"
+    },
+    "OPRK1": {
+      "gene": "OPRK1",
+      "name": "Kappa-opioid receptor",
+      "uniprot": "P41145"
+    },
+    "OPRL1": {
+      "gene": "OPRL1",
+      "name": "Nociceptin receptor",
+      "uniprot": "P41146"
+    },
+    "OPRM1": {
+      "gene": "OPRM1",
+      "name": "Mu-opioid receptor",
+      "uniprot": "P35372"
+    },
+    "OXTR": {
+      "gene": "OXTR",
+      "name": "Oxytocin receptor",
+      "uniprot": "P30559"
+    },
+    "P2RX1": {
+      "gene": "P2RX1",
+      "name": "P2X purinoceptor 1",
+      "uniprot": "P51575"
+    },
+    "P2RX2": {
+      "gene": "P2RX2",
+      "name": "P2X purinoceptor 2",
+      "uniprot": "Q9UBL9"
+    },
+    "P2RX3": {
+      "gene": "P2RX3",
+      "name": "P2X purinoceptor 3",
+      "uniprot": "P56373"
+    },
+    "P2RX4": {
+      "gene": "P2RX4",
+      "name": "P2X purinoceptor 4",
+      "uniprot": "Q99571"
+    },
+    "P2RX7": {
+      "gene": "P2RX7",
+      "name": "P2X purinoceptor 7",
+      "uniprot": "Q99572"
+    },
+    "PNMT": {
+      "gene": "PNMT",
+      "name": "Phenylethanolamine N-methyltransferase",
+      "uniprot": "P11086"
+    },
+    "SCN5A": {
+      "gene": "SCN5A",
+      "name": "Sodium channel protein type 5 subunit alpha",
+      "uniprot": "P42264"
+    },
+    "SCN9A": {
+      "gene": "SCN9A",
+      "name": "Sodium channel protein type 9 subunit alpha",
+      "uniprot": "Q15858"
+    },
+    "SIGMAR1": {
+      "gene": "SIGMAR1",
+      "name": "Sigma non-opioid intracellular receptor 1",
+      "uniprot": "Q99720"
+    },
+    "SIGMART": {
+      "gene": "SIGMART",
+      "name": "Sigma non-opioid intracellular receptor 2",
+      "uniprot": "Q5T7W7"
+    },
+    "SLC18A1": {
+      "gene": "SLC18A1",
+      "name": "Chromaffin granule amine transporter",
+      "uniprot": "P54219"
+    },
+    "SLC18A2": {
+      "gene": "SLC18A2",
+      "name": "Synaptic vesicular amine transporter",
+      "uniprot": "Q05940"
+    },
+    "SLC29A1": {
+      "gene": "SLC29A1",
+      "name": "Equilibrative nucleoside transporter 1",
+      "uniprot": "Q99808"
+    },
+    "SLC5A7": {
+      "gene": "SLC5A7",
+      "name": "High affinity choline transporter 1",
+      "uniprot": "Q9GZV3"
+    },
+    "SLC6A1": {
+      "gene": "SLC6A1",
+      "name": "Sodium- and chloride-dependent GABA transporter 1",
+      "uniprot": "P30531"
+    },
+    "SLC6A11": {
+      "gene": "SLC6A11",
+      "name": "Sodium- and chloride-dependent GABA transporter 3",
+      "uniprot": "P48066"
+    },
+    "SLC6A12": {
+      "gene": "SLC6A12",
+      "name": "Sodium- and chloride-dependent betaine transporter",
+      "uniprot": "P48065"
+    },
+    "SLC6A13": {
+      "gene": "SLC6A13",
+      "name": "Sodium- and chloride-dependent GABA transporter 2",
+      "uniprot": "Q9NSD5"
+    },
+    "SLC6A2": {
+      "gene": "SLC6A2",
+      "name": "Sodium-dependent noradrenaline transporter",
+      "uniprot": "P23975"
+    },
+    "SLC6A3": {
+      "gene": "SLC6A3",
+      "name": "Sodium-dependent dopamine transporter",
+      "uniprot": "Q01959"
+    },
+    "SLC6A4": {
+      "gene": "SLC6A4",
+      "name": "Sodium-dependent serotonin transporter",
+      "uniprot": "P31645"
+    },
+    "SLC6A5": {
+      "gene": "SLC6A5",
+      "name": "Sodium- and chloride-dependent glycine transporter 2",
+      "uniprot": "Q9Y345"
+    },
+    "SLC6A9": {
+      "gene": "SLC6A9",
+      "name": "Sodium- and chloride-dependent glycine transporter 1",
+      "uniprot": "P48067"
+    },
+    "TAAR1": {
+      "gene": "TAAR1",
+      "name": "Trace amine-associated receptor 1",
+      "uniprot": "Q96RJ0"
+    },
+    "TACR1": {
+      "gene": "TACR1",
+      "name": "Substance-P receptor",
+      "uniprot": "P21452"
+    }
+  }
+}

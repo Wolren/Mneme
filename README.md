@@ -91,7 +91,7 @@ Migrations live in `mneme-db` and run in filename order. `mneme-db-migrate` crea
 ## Evidence and provenance
 
 - **Primary measurements** enter canonical, conflict, consistency and DuckDB analytics views only when `evidence_tier = 'primary'`. `study_key` normalizes DOI or PMID values so the same paper carried by BindingDB and ChEMBL counts once. Canonical output reports `source_count` for aggregators and `study_count` for independent studies.
-- **Pooled Wikipedia measurements** are stored with `evidence_tier = 'pooled'`, priority `99` and a revision `source_url`. Raw rows stay available through `v_pooled_observations` for Nepenthe Journal and other wikis. Exported records include `sourceUrl` when one exists.
+- **Pooled measurements** from Wikipedia, DrugCentral, Papyrus and MultiTargetDB are stored with `evidence_tier = 'pooled'`. Raw rows stay available through `v_pooled_observations` for comparison and export. Wikipedia carries priority `99` and a revision `source_url`; exported records include `sourceUrl` when one exists.
 - **Wikipedia gap export** reads `v_wikipedia_unmatched` and `v_wikipedia_unmatched_emax`. A pooled row is eligible only when no primary measurement covers the same substance, target, metric and compatible species. Unspecified Wikipedia species matches any primary species. Wikipedia rows are deduplicated within their own tier, and Wikipedia Emax is aggregated separately.
 - **Required provenance.** Every measurement carries a non-empty `source`, `source_record_id` and `study_key`. If a Wikipedia row has no revision URL, re-ingest it with `mneme-ingest --source wikipedia --path data/wikipedia_records.jsonl --replace`.
 

@@ -45,8 +45,30 @@ def adapter_for(source: str, scope: dict | None = None, path: str | None = None)
 
         names = {n.strip().lower() for n in (scope or {}).get("names", [])} if scope else None
         return WikipediaAdapter(cid_allow=cids, name_allow=names)
+    names = {n.strip().lower() for n in (scope or {}).get("names", [])} if scope else None
+    if source == "pdsp":
+        from mneme.ingest.adapters.pdsp import PdspAdapter
+
+        return PdspAdapter(name_allow=names)
+    if source == "bsa":
+        from mneme.ingest.adapters.bsa import BsaAdapter
+
+        return BsaAdapter(cid_allow=cids, name_allow=names)
+    if source == "drugcentral":
+        from mneme.ingest.adapters.drugcentral import DrugCentralAdapter
+
+        return DrugCentralAdapter(name_allow=names)
+    if source == "papyrus":
+        from mneme.ingest.adapters.papyrus import PapyrusAdapter
+
+        return PapyrusAdapter(inchikey_allow=keys)
+    if source == "multitargetdb":
+        from mneme.ingest.adapters.multitargetdb import MultiTargetDbAdapter
+
+        return MultiTargetDbAdapter(inchikey_allow=keys)
     raise SystemExit(
-        f"no adapter for source {source!r}; available: bindingdb, psychedelia, glass2, chembl, gtopdb, wikipedia"
+        f"no adapter for source {source!r}; available: bindingdb, psychedelia, glass2, chembl, "
+        "gtopdb, wikipedia, pdsp, bsa, drugcentral, papyrus, multitargetdb"
     )
 
 

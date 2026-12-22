@@ -19,7 +19,7 @@ PostgreSQL integration tests are skipped by default. To run them, set `MNEME_TES
 |---|---|
 | `packages/mneme-core` | Pure normalisation, unit conversion, chemistry rules, target and compound dictionaries |
 | `packages/mneme-db` | Schema migrations, seed data, connection settings and SQL repositories |
-| `packages/mneme-ingest` | Adapters for BindingDB, ChEMBL, GtoPdb, GLASS2, Psychedelia and Wikipedia, plus the bulk writer |
+| `packages/mneme-ingest` | Adapters for BindingDB, ChEMBL, GtoPdb, GLASS2, Psychedelia, Wikipedia, PDSP, Biased Signaling Atlas, DrugCentral, Papyrus and MultiTargetDB, plus the bulk writer |
 | `packages/mneme-pipeline` | Paper acquisition, table and prose extraction, LLM labelling, resolution, validation and batch runs |
 | `packages/mneme-analytics` | DuckDB views, audit queries and exports |
 | `data/` | Local runtime data, ignored by git |
@@ -44,7 +44,7 @@ Keep species separate in canonical comparisons. Preserve censored values as rela
 
 ## Evidence tiers and duplicates
 
-The primary and pooled split is a hard rule. Wikipedia is pooled tertiary data. It must never enter canonical affinity views, conflict counts, source counts or representative selection for primary data.
+The primary and pooled split is a hard rule. Wikipedia, DrugCentral, Papyrus and MultiTargetDB are pooled summaries. Pooled data must never enter canonical affinity views, conflict counts, source counts or representative selection for primary data.
 
 Adapters for direct or curated databases stay in the primary tier. Add any tertiary summary source to `POOLED_SOURCES` in `mneme-ingest/src/mneme/ingest/base.py`, set its `evidence_tier` in the adapter and give it an explicit low-authority priority. The writer derives the tier from the source, and the database check constraint keeps Wikipedia rows pooled.
 

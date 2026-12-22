@@ -7,7 +7,7 @@ import io
 
 import psycopg2.extras as extras
 
-from mneme.core.provenance import source_url_for, study_key_for
+from mneme.core.provenance import normalize_doi, source_url_for, study_key_for
 from mneme.db import get_conn
 
 from .base import SOURCE_PRIORITY, evidence_tier_for, substance_id_for, validate
@@ -249,7 +249,7 @@ def _measurement_rows(records, source: str, version: str | None, assay_ids: dict
     tier = evidence_tier_for(source)
     rows = []
     for rec in records:
-        key = (rec.get("pmid"), rec.get("method_type"))
+        key = (_paper_key(rec), rec.get("method_type"))
         assay_id = (assay_ids or {}).get(key)
         record_id = rec["source_record_id"]
         study_key = study_key_for(source, record_id, rec.get("doi"), rec.get("pmid"))
@@ -346,36 +346,77 @@ def load(
             conn.close()
 
 
+def _paper_key(rec: dict) -> str | None:
+    pmid = str(rec.get("pmid") or "").strip()
+    if pmid:
+        return f"pmid:{pmid}"
+    doi = normalize_doi(rec.get("doi"))
+    if doi:
+        return f"doi:{doi}"
+    return None
+
+
 def _assays_for(conn, records: list[dict], adapter) -> dict:
-    """Create the paper and one assay per (pmid, method_type); returns their ids."""
+    """Create the paper and one assay per (paper, method_type); returns their ids."""
     papers = {}
     for rec in records:
-        pmid = rec.get("pmid")
-        if pmid and rec.get("method_type"):
-            papers[pmid] = (
-                pmid,
-                rec.get("doi") or None,
-                rec.get("paper_title"),
-                rec.get("journal"),
-                rec.get("year"),
-                rec.get("authors"),
-            )
+        key = _paper_key(rec)
+        method = rec.get("method_type")
+        if not key or not method:
+            continue
+        pmid = str(rec.get("pmid") or "").strip() or None
+        doi = (rec.get("doi") or "").strip() or None
+        papers[key] = (
+            pmid,
+            doi,
+            rec.get("paper_title"),
+            rec.get("journal"),
+            rec.get("year"),
+            rec.get("authors"),
+        )
     if not papers:
         return {}
 
     cur = conn.cursor()
     extras.execute_values(cur, _PAPER_SQL, list(papers.values()), page_size=1000)
-    cur.execute("SELECT pmid, id FROM papers WHERE pmid = ANY(%s)", (list(papers),))
-    paper_ids = dict(cur.fetchall())
-    pmid_of = {pid: pmid for pmid, pid in paper_ids.items()}
+    pmids = sorted({row[0] for row in papers.values() if row[0]})
+    dois = sorted({row[1] for row in papers.values() if row[1]})
+    cur.execute(
+        "SELECT id, pmid, doi FROM papers WHERE pmid = ANY(%s) OR doi = ANY(%s)",
+        (pmids, dois),
+    )
+    by_pmid = {}
+    by_doi = {}
+    for paper_id, pmid, doi in cur.fetchall():
+        if pmid:
+            by_pmid[str(pmid)] = paper_id
+        if doi:
+            by_doi[normalize_doi(doi)] = paper_id
+
+    paper_id_by_key = {}
+    for key, row in papers.items():
+        pmid, doi = row[0], row[1]
+        paper_id = by_pmid.get(str(pmid)) if pmid else None
+        if paper_id is None and doi:
+            paper_id = by_doi.get(normalize_doi(doi))
+        if paper_id is not None:
+            paper_id_by_key[key] = paper_id
+    if not paper_id_by_key:
+        cur.close()
+        return {}
+
+    keys_by_paper_id = {}
+    for key, paper_id in paper_id_by_key.items():
+        keys_by_paper_id.setdefault(paper_id, []).append(key)
 
     assay_rows = {}
     for rec in records:
-        paper_id = paper_ids.get(rec.get("pmid"))
+        key = _paper_key(rec)
+        paper_id = paper_id_by_key.get(key)
         method = rec.get("method_type")
-        if not paper_id or not method:
+        if paper_id is None or not method:
             continue
-        assay_rows[(rec["pmid"], method)] = (
+        assay_rows[(key, method)] = (
             paper_id,
             method,
             adapter.name,
@@ -388,8 +429,14 @@ def _assays_for(conn, records: list[dict], adapter) -> dict:
         return {}
 
     extras.execute_values(cur, _ASSAY_SQL, list(assay_rows.values()), page_size=1000)
-    cur.execute("SELECT paper_id, method_type, id FROM assays WHERE paper_id = ANY(%s)", (list(paper_ids.values()),))
-    ids = {(pmid_of[paper_id], method): assay_id for paper_id, method, assay_id in cur.fetchall()}
+    cur.execute(
+        "SELECT paper_id, method_type, id FROM assays WHERE paper_id = ANY(%s)",
+        (sorted(keys_by_paper_id),),
+    )
+    ids = {}
+    for paper_id, method, assay_id in cur.fetchall():
+        for key in keys_by_paper_id.get(paper_id, ()):
+            ids[(key, method)] = assay_id
     cur.close()
     return ids
 

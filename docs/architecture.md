@@ -26,7 +26,7 @@ Every measurement keeps its source, source record identifier, study key, source 
 
 ## Evidence tiers
 
-`measurements.evidence_tier` separates primary database measurements from pooled tertiary summaries. Wikipedia is always `pooled`; direct and curated sources are `primary`.
+`measurements.evidence_tier` separates primary measurements from pooled summaries. Wikipedia, DrugCentral, Papyrus and MultiTargetDB are `pooled`; direct and curated sources are `primary`.
 
 Primary views (`v_canonical_affinity`, `v_measurement_conflicts`, `v_cross_source_consistency`, `v_cross_source_outliers`, `v_best_affinity`) filter to `evidence_tier = 'primary'`. DuckDB analytics applies the same filter to every view over measurements. Pooled rows remain visible through `v_pooled_observations` for auditing.
 
