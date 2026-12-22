@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MNEME</title>
+  <meta name="description" content="MNEME: catalog-scoped pharmacology measurements for psychoactive substances.">
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">Traceable pharmacology</p>
+        <h1>MNEME</h1>
+        <p class="lede">Catalog-scoped measurements for psychoactive substances, with every source kept separate from the canonical evidence layer.</p>
+      </div>
+      <a class="api-link" href="/api/stats" target="_blank" rel="noreferrer">JSON API</a>
+    </header>
+
+    <section class="stats" id="stats" aria-label="Database summary"></section>
+
+    <section class="top-targets" aria-label="Most covered targets">
+      <span class="eyebrow">Most covered targets</span>
+      <div id="top-targets" class="chips"></div>
+    </section>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h2>Substances</h2>
+          <span class="muted" id="substance-total"></span>
+        </div>
+        <label class="field">
+          <span>Search</span>
+          <input id="substance-query" type="search" placeholder="Psilocin, LSD, ketamine..." autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Order</span>
+          <select id="substance-sort">
+            <option value="canonical">Most canonical clusters</option>
+            <option value="name">Name A to Z</option>
+          </select>
+        </label>
+        <div id="substance-list" class="substance-list" role="list"></div>
+        <button id="more-substances" class="ghost" hidden>Load more substances</button>
+      </aside>
+
+      <section class="detail" id="detail">
+        <div class="empty" id="empty-state">
+          <h2>Choose a substance</h2>
+          <p class="muted">Search the catalog or pick a substance from the list to explore its affinity profile, assay context and source-level evidence.</p>
+        </div>
+        <div id="detail-body" hidden>
+          <div class="detail-head">
+            <div>
+              <p class="eyebrow" id="detail-id"></p>
+              <h2 id="detail-name"></h2>
+              <p class="muted" id="detail-meta"></p>
+            </div>
+            <div class="detail-counts" id="detail-counts"></div>
+          </div>
+
+          <div class="tabs" role="tablist">
+            <button id="tab-canonical" class="tab active" role="tab" aria-selected="true">Canonical clusters</button>
+            <button id="tab-measurements" class="tab" role="tab" aria-selected="false">Source measurements</button>
+          </div>
+
+          <div class="filters">
+            <label class="field">
+              <span>Metric</span>
+              <select id="filter-metric">
+                <option value="">All metrics</option>
+                <option value="Ki">Ki</option>
+                <option value="Kd">Kd</option>
+                <option value="IC50">IC50</option>
+                <option value="EC50">EC50</option>
+                <option value="Emax">Emax</option>
+              </select>
+            </label>
+            <label class="field measurements-only">
+              <span>Tier</span>
+              <select id="filter-tier">
+                <option value="">All tiers</option>
+                <option value="primary">Primary</option>
+                <option value="pooled">Pooled</option>
+              </select>
+            </label>
+            <label class="field measurements-only">
+              <span>Source</span>
+              <select id="filter-source">
+                <option value="">All sources</option>
+              </select>
+            </label>
+            <label class="field grow">
+              <span>Target</span>
+              <input id="filter-target" type="search" placeholder="HTR2A, dopamine, P28223..." autocomplete="off">
+            </label>
+          </div>
+
+          <div class="result-line">
+            <span id="detail-count" class="muted"></span>
+            <button id="clear-filters" class="ghost small" hidden>Clear filters</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead id="detail-head-row"></thead>
+              <tbody id="detail-rows"></tbody>
+            </table>
+          </div>
+          <p id="detail-loading" class="muted" hidden>Loading...</p>
+          <button id="more-detail" class="ghost" hidden>Load more</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>MNEME</span>
+      <span>Primary rows feed canonical clusters. Pooled summaries stay separate.</span>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
