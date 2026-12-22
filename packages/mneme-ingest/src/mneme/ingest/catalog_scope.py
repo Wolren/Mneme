@@ -16,8 +16,10 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from mneme.core.paths import data_dir
+from mneme.core.substances import CatalogSubstance, SubstanceResolver
 
 PUBCHEM = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/{cids}/property/InChIKey/JSON"
 
@@ -95,9 +97,47 @@ def catalog_rows(path: str) -> list[tuple[str, int | None, str]]:
 def catalog_aliases(path: str) -> list[str]:
     connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
-        return sorted({alias.strip() for (alias,) in connection.execute("SELECT alias FROM substance_alias") if alias and alias.strip()})
+        return sorted(
+            {
+                alias.strip()
+                for (alias,) in connection.execute("SELECT alias FROM substance_alias")
+                if alias and alias.strip()
+            }
+        )
     finally:
         connection.close()
+
+
+def load_catalog(
+    path: str | Path, cache: dict[int, str | None] | None = None
+) -> tuple[list[CatalogSubstance], list[tuple[str, str]]]:
+    """Read catalog records and aliases, attaching InChIKeys from the CID cache."""
+    cache = cache or {}
+    connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        rows = list(connection.execute("SELECT id, name, cid FROM substance ORDER BY id"))
+        aliases = list(
+            connection.execute("SELECT substance_id, alias FROM substance_alias ORDER BY substance_id, alias")
+        )
+    finally:
+        connection.close()
+    substances = [
+        CatalogSubstance(
+            id=substance_id,
+            name=name or "",
+            cid=int(cid) if cid is not None else None,
+            inchikey=cache.get(int(cid)) if cid is not None else None,
+        )
+        for substance_id, name, cid in rows
+    ]
+    return substances, aliases
+
+
+def resolver_for(catalog: str | Path, cache_path: str | None = None) -> SubstanceResolver:
+    """Build a resolver straight from the catalog SQLite snapshot."""
+    cache = load_cache(cache_path or default_cache_path())
+    substances, aliases = load_catalog(catalog, cache)
+    return SubstanceResolver(substances, aliases)
 
 
 def build(catalog: str, cache_path: str | None = None) -> dict:
@@ -115,6 +155,12 @@ def build(catalog: str, cache_path: str | None = None) -> dict:
         save_cache(cache, cache_path)
 
     inchikeys = sorted({cache[cid] for cid in cids if cache.get(cid)})
+    substances, alias_pairs = load_catalog(catalog, cache)
+    resolver = SubstanceResolver(substances, alias_pairs)
+    catalog_aliases_by_id: dict[str, list[str]] = {}
+    for substance_id, alias in alias_pairs:
+        if alias and alias.strip():
+            catalog_aliases_by_id.setdefault(substance_id, []).append(alias.strip())
     scope = {
         "catalog": os.path.abspath(catalog),
         "substances": len(rows),
@@ -124,6 +170,18 @@ def build(catalog: str, cache_path: str | None = None) -> dict:
         "aliases": aliases,
         "cid_to_inchikey": {str(cid): cache[cid] for cid in cids if cache.get(cid)},
         "unresolved_cids": [cid for cid in cids if not cache.get(cid)],
+        "catalog_substances": {
+            substance.id: {
+                "name": substance.name,
+                "cid": substance.cid,
+                "inchikey": substance.inchikey,
+            }
+            for substance in substances
+        },
+        "catalog_aliases": {
+            substance_id: sorted(set(values)) for substance_id, values in sorted(catalog_aliases_by_id.items())
+        },
+        "canonical_ids": sorted(resolver.canonical_ids),
     }
     print(
         f"  substances {len(rows)}  cids {len(cids)}  inchikeys {len(inchikeys)}  "

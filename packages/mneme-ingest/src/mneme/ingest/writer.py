@@ -8,6 +8,7 @@ import io
 import psycopg2.extras as extras
 
 from mneme.core.provenance import normalize_doi, source_url_for, study_key_for
+from mneme.core.substances import SubstanceResolver
 from mneme.db import get_conn
 
 from .base import SOURCE_PRIORITY, evidence_tier_for, substance_id_for, validate
@@ -219,12 +220,32 @@ class IngestRun:
         }
 
 
-def _substance_rows(records):
+def _identity(rec: dict, resolver: SubstanceResolver | None):
+    sid = substance_id_for(rec)
+    if resolver is None:
+        return sid, None
+    canonical = resolver.canonical(
+        raw_id=sid,
+        name=rec.get("name"),
+        cid=rec.get("cid"),
+        inchikey=rec.get("inchikey"),
+    )
+    return (canonical.id if canonical else sid), canonical
+
+
+def _substance_rows(records, resolver=None):
     rows = []
     for rec in records:
-        sid = substance_id_for(rec)
-        name = (rec.get("name") or rec.get("inchikey") or sid or "")[:200]
-        rows.append((sid, name, rec.get("cid"), rec.get("smiles"), rec.get("inchikey"), rec.get("source", "ingest")))
+        sid, canonical = _identity(rec, resolver)
+        if canonical is not None:
+            name = (canonical.name or rec.get("name") or canonical.inchikey or sid or "")[:200]
+            cid = canonical.cid if canonical.cid is not None else rec.get("cid")
+            inchikey = canonical.inchikey or rec.get("inchikey")
+        else:
+            name = (rec.get("name") or rec.get("inchikey") or sid or "")[:200]
+            cid = rec.get("cid")
+            inchikey = rec.get("inchikey")
+        rows.append((sid, name, cid, rec.get("smiles"), inchikey, rec.get("source", "ingest")))
     return rows
 
 
@@ -244,7 +265,7 @@ def _target_rows(records):
     return rows
 
 
-def _measurement_rows(records, source: str, version: str | None, assay_ids: dict | None = None):
+def _measurement_rows(records, source: str, version: str | None, assay_ids: dict | None = None, resolver=None):
     priority = SOURCE_PRIORITY.get(source, 5)
     tier = evidence_tier_for(source)
     rows = []
@@ -262,7 +283,7 @@ def _measurement_rows(records, source: str, version: str | None, assay_ids: dict
         )
         rows.append(
             (
-                substance_id_for(rec),
+                _identity(rec, resolver)[0],
                 rec["uniprot"],
                 assay_id,
                 rec["metric_type"],
@@ -300,6 +321,7 @@ def load(
     batch_size: int = 20000,
     dry_run: bool = False,
     replace: bool = False,
+    resolver: SubstanceResolver | None = None,
 ) -> dict:
     """Load one source file; returns the run summary. dry_run parses and writes nothing.
 
@@ -332,11 +354,11 @@ def load(
             if limit is not None and run.read >= limit:
                 break
             if len(pending) >= batch_size:
-                run.written += _flush(conn, pending, adapter, run, dry_run, replace)
+                run.written += _flush(conn, pending, adapter, run, dry_run, replace, resolver)
                 pending.clear()
 
         if pending:
-            run.written += _flush(conn, pending, adapter, run, dry_run, replace)
+            run.written += _flush(conn, pending, adapter, run, dry_run, replace, resolver)
 
         if not dry_run:
             run.finish()
@@ -453,15 +475,23 @@ def _copy_rows(cur, table: str, rows) -> None:
     cur.copy_expert(f"COPY {table} FROM STDIN WITH (FORMAT csv, DELIMITER E'\\t', NULL '\\N')", buffer)
 
 
-def _flush(conn, records: list[dict], adapter, run: IngestRun, dry_run: bool, replace: bool = False) -> int:
+def _flush(
+    conn,
+    records: list[dict],
+    adapter,
+    run: IngestRun,
+    dry_run: bool,
+    replace: bool = False,
+    resolver: SubstanceResolver | None = None,
+) -> int:
     if dry_run:
         return len(records)
     assay_ids = _assays_for(conn, records, adapter)
     cur = conn.cursor()
     cur.execute("TRUNCATE _stg_sub, _stg_tgt, _stg_meas")
-    _copy_rows(cur, "_stg_sub", _substance_rows(records))
+    _copy_rows(cur, "_stg_sub", _substance_rows(records, resolver))
     _copy_rows(cur, "_stg_tgt", _target_rows(records))
-    _copy_rows(cur, "_stg_meas", _measurement_rows(records, adapter.name, adapter.version, assay_ids))
+    _copy_rows(cur, "_stg_meas", _measurement_rows(records, adapter.name, adapter.version, assay_ids, resolver))
     cur.execute(_SUB_UPSERT)
     cur.execute(_TGT_UPSERT)
     cur.execute(_MEAS_PLAIN if replace else _MEAS_UPSERT)

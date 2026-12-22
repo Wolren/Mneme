@@ -8,6 +8,7 @@ import os
 import sys
 
 from mneme.core.paths import data_dir
+from mneme.core.substances import SubstanceResolver
 from mneme.db import get_conn
 
 
@@ -18,6 +19,9 @@ def slugify_name(name: str) -> str:
 def allowed_substance_ids(scope: dict) -> set[str]:
     ids = {f"cid:{cid}" for cid in scope.get("cids", [])}
     ids.update(f"ik:{inchikey}" for inchikey in scope.get("inchikeys", []))
+    ids.update(scope.get("canonical_ids", []))
+    if scope.get("catalog_substances"):
+        ids.update(SubstanceResolver.from_scope(scope).canonical_ids)
     for name in scope.get("names", []) + scope.get("aliases", []):
         if name and name.strip():
             ids.add(f"name:{slugify_name(name)}")
@@ -25,11 +29,7 @@ def allowed_substance_ids(scope: dict) -> set[str]:
 
 
 def allowed_name_slugs(scope: dict) -> set[str]:
-    return {
-        slugify_name(name)
-        for name in scope.get("names", []) + scope.get("aliases", [])
-        if name and name.strip()
-    }
+    return {slugify_name(name) for name in scope.get("names", []) + scope.get("aliases", []) if name and name.strip()}
 
 
 def trim(conn, scope: dict, dry_run: bool = False) -> tuple[int, int, int]:

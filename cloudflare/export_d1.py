@@ -5,24 +5,43 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+from collections import defaultdict
 from pathlib import Path
 
 import psycopg2
 
-
-def slugify(name: str) -> str:
-    return " ".join((name or "").lower().replace("-", " ").replace("_", " ").split())
-
-
-def load_catalog(path: Path) -> tuple[dict[str, str], list[tuple[str, str]]]:
-    catalog = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    names = {row[0]: row[1] for row in catalog.execute("SELECT id, name FROM substance")}
-    aliases = list(catalog.execute("SELECT substance_id, alias FROM substance_alias"))
-    catalog.close()
-    return names, aliases
+from mneme.core.substances import SubstanceResolver, name_tokens
+from mneme.ingest.catalog_scope import default_cache_path, load_cache, load_catalog
 
 
-def export(pg_dsn: str, sqlite_path: Path, sql_path: Path, catalog_path: Path) -> None:
+def alias_values(name: str | None) -> set[str]:
+    values = set()
+    if name and name.strip():
+        values.add(name.strip())
+        values.update(name_tokens(name))
+    return values
+
+
+def load_resolver(catalog_path: Path | None, scope_path: Path) -> SubstanceResolver:
+    if catalog_path is not None:
+        substances, aliases = load_catalog(catalog_path, load_cache(default_cache_path()))
+        return SubstanceResolver(substances, aliases)
+    if not scope_path.exists():
+        raise SystemExit(f"scope file not found: {scope_path}; pass --catalog or --scope")
+    scope = json.loads(scope_path.read_text(encoding="utf-8"))
+    if scope.get("catalog_substances"):
+        return SubstanceResolver.from_scope(scope)
+    catalog = Path(scope["catalog"])
+    substances, aliases = load_catalog(catalog, load_cache(default_cache_path()))
+    return SubstanceResolver(substances, aliases)
+
+
+def export(
+    pg_dsn: str,
+    sqlite_path: Path,
+    sql_path: Path,
+    resolver: SubstanceResolver,
+) -> dict[str, int]:
     if sqlite_path.exists():
         sqlite_path.unlink()
     sqlite = sqlite3.connect(sqlite_path)
@@ -51,43 +70,84 @@ def export(pg_dsn: str, sqlite_path: Path, sql_path: Path, catalog_path: Path) -
     )
     pg = psycopg2.connect(pg_dsn)
     cur = pg.cursor()
-    cur.execute("SELECT id, name, cid, inchikey FROM substances")
-    substance_rows = cur.fetchall()
-    catalog_names, catalog_aliases = load_catalog(catalog_path)
-    existing_ids = {row[0] for row in substance_rows}
-    existing_by_slug = {slugify(row[1] or ""): row[0] for row in substance_rows}
-    display_names: dict[str, str] = {}
-    alias_rows: set[tuple[str, str]] = set()
-    for catalog_id, name in catalog_names.items():
-        target_id = catalog_id if catalog_id in existing_ids else existing_by_slug.get(slugify(name))
-        if target_id:
-            display_names[target_id] = name
-            alias_rows.add((target_id, name))
-    for catalog_id, alias in catalog_aliases:
-        name = catalog_names.get(catalog_id)
-        if not name:
-            continue
-        target_id = catalog_id if catalog_id in existing_ids else existing_by_slug.get(slugify(name))
-        if target_id:
-            alias_rows.add((target_id, alias))
-    sqlite.executemany(
-        "INSERT INTO substances VALUES (?,?,?,?,?)",
-        [(row[0], row[1], display_names.get(row[0]), row[2], row[3]) for row in substance_rows],
-    )
-    sqlite.executemany("INSERT OR IGNORE INTO catalog_aliases VALUES (?,?)", sorted(alias_rows))
-    cur.execute("SELECT uniprot_id, gene, name FROM targets")
-    sqlite.executemany("INSERT INTO targets VALUES (?,?,?)", cur.fetchall())
+    cur.execute("SELECT id, name, cid, inchikey FROM substances ORDER BY id")
+    raw_substances = cur.fetchall()
+    canonical_of: dict[str, str] = {}
+    aliases: dict[str, set[str]] = defaultdict(set)
+    meta: dict[str, dict] = {}
+    for substance_id, name, cid, inchikey in raw_substances:
+        canonical = resolver.canonical(raw_id=substance_id, name=name, cid=cid, inchikey=inchikey)
+        target_id = canonical.id if canonical is not None else substance_id
+        canonical_of[substance_id] = target_id
+        aliases[target_id].update(alias_values(name))
+        if substance_id != target_id:
+            aliases[target_id].add(substance_id)
+        entry = meta.setdefault(
+            target_id,
+            {
+                "name": canonical.name if canonical is not None else name,
+                "cid": canonical.cid if canonical is not None else cid,
+                "inchikey": canonical.inchikey if canonical is not None else inchikey,
+            },
+        )
+        if entry["cid"] is None and cid is not None:
+            entry["cid"] = cid
+        if not entry["inchikey"] and inchikey:
+            entry["inchikey"] = inchikey
+        if canonical is not None:
+            aliases[target_id].update(resolver.aliases_for(canonical.id))
+
+    cur.execute("SELECT to_regclass('public.substance_aliases')")
+    if cur.fetchone()[0]:
+        cur.execute("SELECT substance_id, alias FROM substance_aliases")
+        for substance_id, alias in cur.fetchall():
+            if alias and alias.strip():
+                aliases[substance_id].add(alias.strip())
+
     cur.execute(
         """SELECT id, substance_id, target_id, metric_type, value_nm, pki_value, relation,
                   emax, action_type, signaling_pathway, species, source, upstream_source,
                   evidence_tier, pmid, doi, source_url, confidence, study_key, updated_at::text, tissue
-           FROM measurements"""
+           FROM measurements ORDER BY id"""
     )
-    sqlite.executemany("INSERT INTO measurements VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", cur.fetchall())
+    measurement_rows = cur.fetchall()
+    measured_ids = {row[1] for row in measurement_rows}
+    stale = sorted(sid for sid in measured_ids if canonical_of.get(sid, sid) != sid)
+    if stale:
+        pg.close()
+        sqlite.close()
+        raise RuntimeError(
+            f"{len(stale)} measured substance ids are not canonical; run mneme-canonicalize before export"
+        )
+
+    sqlite.executemany(
+        "INSERT INTO substances VALUES (?,?,?,?,?)",
+        [
+            (
+                substance_id,
+                meta.get(substance_id, {}).get("name") or substance_id,
+                meta.get(substance_id, {}).get("name") or substance_id,
+                meta.get(substance_id, {}).get("cid"),
+                meta.get(substance_id, {}).get("inchikey"),
+            )
+            for substance_id in sorted(measured_ids)
+        ],
+    )
+    alias_rows = sorted(
+        (substance_id, alias) for substance_id in measured_ids for alias in aliases.get(substance_id, set())
+    )
+    sqlite.executemany("INSERT OR IGNORE INTO catalog_aliases VALUES (?,?)", alias_rows)
+    cur.execute("SELECT uniprot_id, gene, name FROM targets")
+    sqlite.executemany("INSERT INTO targets VALUES (?,?,?)", cur.fetchall())
+    sqlite.executemany(
+        "INSERT INTO measurements VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        measurement_rows,
+    )
     cur.execute("SELECT * FROM v_canonical_affinity")
     columns = [description[0] for description in cur.description]
     placeholders = ",".join("?" for _ in columns)
-    sqlite.executemany(f"INSERT INTO canonical VALUES ({placeholders})", cur.fetchall())
+    canonical_rows = cur.fetchall()
+    sqlite.executemany(f"INSERT INTO canonical VALUES ({placeholders})", canonical_rows)
     sqlite.executescript(
         """
         CREATE INDEX idx_measurements_substance ON measurements(substance_id);
@@ -104,7 +164,14 @@ def export(pg_dsn: str, sqlite_path: Path, sql_path: Path, catalog_path: Path) -
         for line in sqlite.iterdump():
             handle.write(line + "\n")
     sqlite.close()
-    print(f"wrote {sqlite_path} and {sql_path}")
+    summary = {
+        "substances": len(measured_ids),
+        "aliases": len(alias_rows),
+        "measurements": len(measurement_rows),
+        "canonical": len(canonical_rows),
+    }
+    print(f"wrote {sqlite_path} and {sql_path}: {summary}")
+    return summary
 
 
 def main() -> int:
@@ -113,12 +180,10 @@ def main() -> int:
     parser.add_argument("--sqlite", default="mneme_d1.sqlite")
     parser.add_argument("--sql", default="mneme_d1.sql")
     parser.add_argument("--catalog", default=None)
+    parser.add_argument("--scope", default="data/catalog_scope.json")
     args = parser.parse_args()
-    catalog_path = args.catalog
-    if not catalog_path:
-        scope = json.loads(Path("data/catalog_scope.json").read_text(encoding="utf-8"))
-        catalog_path = scope["catalog"]
-    export(args.pg, Path(args.sqlite), Path(args.sql), Path(catalog_path))
+    resolver = load_resolver(Path(args.catalog) if args.catalog else None, Path(args.scope))
+    export(args.pg, Path(args.sqlite), Path(args.sql), resolver)
     return 0
 
 

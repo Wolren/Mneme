@@ -22,6 +22,7 @@ mneme-wikipedia-resolve = "mneme.ingest.wikipedia_resolve:main"
 mneme-wikipedia-mine = "mneme.ingest.wikipedia_mine:main"
 mneme-pubchem-assay = "mneme.ingest.pubchem_assay:main"
 mneme-trim-scope = "mneme.ingest.trim_scope:main"
+mneme-canonicalize = "mneme.ingest.canonicalize:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mneme"]

@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 from mneme.core.paths import data_dir
+from mneme.core.substances import SubstanceResolver
 
 # The writer runs under a sandbox that forbids writes inside the project tree.
 DUMPS_DIR = os.environ.get("MNEME_DUMPS") or os.path.join(tempfile.gettempdir(), "mneme-dumps")
@@ -148,10 +149,18 @@ def main(argv=None) -> int:
         return 2
 
     adapter = adapter_for(args.source, scope, path)
+    resolver = SubstanceResolver.from_scope(scope) if scope.get("catalog_substances") else None
 
     from mneme.ingest import writer
 
-    summary = writer.load(adapter, path, limit=args.limit, dry_run=args.dry_run, replace=args.replace)
+    summary = writer.load(
+        adapter,
+        path,
+        limit=args.limit,
+        dry_run=args.dry_run,
+        replace=args.replace,
+        resolver=resolver,
+    )
     for key in ("source", "version", "read", "written", "skipped", "rejected"):
         print(f"  {key:9s} {summary[key]}")
     if summary["rejection_reasons"]:
