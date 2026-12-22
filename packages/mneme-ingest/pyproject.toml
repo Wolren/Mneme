@@ -20,6 +20,7 @@ mneme-ingest = "mneme.ingest.run:main"
 mneme-catalog-scope = "mneme.ingest.catalog_scope:main"
 mneme-wikipedia-resolve = "mneme.ingest.wikipedia_resolve:main"
 mneme-wikipedia-mine = "mneme.ingest.wikipedia_mine:main"
+mneme-pubchem-assay = "mneme.ingest.pubchem_assay:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mneme"]

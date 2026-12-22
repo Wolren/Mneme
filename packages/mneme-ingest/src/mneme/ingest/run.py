@@ -66,9 +66,13 @@ def adapter_for(source: str, scope: dict | None = None, path: str | None = None)
         from mneme.ingest.adapters.multitargetdb import MultiTargetDbAdapter
 
         return MultiTargetDbAdapter(inchikey_allow=keys)
+    if source == "pubchem_assay":
+        from mneme.ingest.pubchem_assay import PubChemAssayAdapter
+
+        return PubChemAssayAdapter()
     raise SystemExit(
         f"no adapter for source {source!r}; available: bindingdb, psychedelia, glass2, chembl, "
-        "gtopdb, wikipedia, pdsp, bsa, drugcentral, papyrus, multitargetdb"
+        "gtopdb, wikipedia, pdsp, bsa, drugcentral, papyrus, multitargetdb, pubchem_assay"
     )
 
 

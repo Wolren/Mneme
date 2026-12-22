@@ -15,6 +15,7 @@ SOURCE_PRIORITY = {
     "pdsp": 2,
     "glass2": 3,
     "bsa": 3,
+    "pubchem_assay": 4,
     "dicl": 3,
     "biolip3": 4,
     "curate_dti": 5,

@@ -33,7 +33,7 @@ graph LR
 |---|---|---|
 | `mneme-core` | `mneme.core` | Value normalisation, chemistry gates, target and compound dictionaries, study keys |
 | `mneme-db` | `mneme.db` | PostgreSQL schema, migrations, seed data and repositories |
-| `mneme-ingest` | `mneme.ingest` | Dataset adapters, bulk writer, catalog scoping, Wikipedia resolver and miner |
+| `mneme-ingest` | `mneme.ingest` | Dataset adapters, targeted PubChem assay miner, bulk writer, catalog scoping, Wikipedia resolver and miner |
 | `mneme-pipeline` | `mneme.pipeline` | Paper download, table and prose extraction, LLM labelling, entity resolution and validation |
 | `mneme-analytics` | `mneme.analytics` | DuckDB views, audit queries and Journal export |
 

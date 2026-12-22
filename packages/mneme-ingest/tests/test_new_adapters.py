@@ -14,6 +14,7 @@ from mneme.ingest.adapters.multitargetdb import MultiTargetDbAdapter
 from mneme.ingest.adapters.papyrus import PapyrusAdapter
 from mneme.ingest.adapters.pdsp import PdspAdapter
 from mneme.ingest.base import evidence_tier_for
+from mneme.ingest.pubchem_assay import PubChemAssayAdapter, records_from_concise
 from mneme.ingest.run import adapter_for
 
 
@@ -229,8 +230,10 @@ def test_new_adapters_registry_and_tiers():
     assert isinstance(adapter_for("drugcentral"), DrugCentralAdapter)
     assert isinstance(adapter_for("papyrus"), PapyrusAdapter)
     assert isinstance(adapter_for("multitargetdb"), MultiTargetDbAdapter)
+    assert isinstance(adapter_for("pubchem_assay"), PubChemAssayAdapter)
     assert evidence_tier_for("pdsp") == "primary"
     assert evidence_tier_for("bsa") == "primary"
+    assert evidence_tier_for("pubchem_assay") == "primary"
     assert evidence_tier_for("drugcentral") == "pooled"
     assert evidence_tier_for("papyrus") == "pooled"
     assert evidence_tier_for("multitargetdb") == "pooled"
@@ -245,3 +248,23 @@ def test_dry_run_new_sources(tmp_path):
     )
     summary = writer.load(PdspAdapter(), str(path), dry_run=True)
     assert summary["written"] == 1
+
+
+def test_pubchem_concise_parsing_deduplicates_sid():
+    text = (
+        "AID,SID,CID,Activity Outcome,Target Accession,Target GeneID,Activity Value [uM],"
+        "Activity Name,Assay Name,Assay Type,PubMed ID,RNAi\n"
+        "1963586,144205501,71580,Active,,3356,0.0004,Ki,HTR2A binding assay,Confirmatory,12345678,\n"
+        "1963586,144205501,71580,Active,AAH96839,3356,0.0004,Ki,HTR2A binding assay,Confirmatory,12345678,\n"
+        "1963586,144205502,71581,Inactive,AAH96839,3356,20,Ki,HTR2A binding assay,Confirmatory,,\n"
+        "1963586,144205503,71582,Active,AAH96839,3356,0.5,Potency,HTR2A binding assay,Confirmatory,,\n"
+    )
+    records = list(records_from_concise(1963586, text, "P28223", "HTR2A", "Homo sapiens"))
+
+    assert len(records) == 1
+    record = records[0]
+    assert record["cid"] == 71580
+    assert record["metric_type"] == "Ki"
+    assert record["value_nm"] == 0.4
+    assert record["pmid"] == "12345678"
+    assert record["source_record_id"]

@@ -19,7 +19,7 @@ PostgreSQL integration tests are skipped by default. To run them, set `MNEME_TES
 |---|---|
 | `packages/mneme-core` | Pure normalisation, unit conversion, chemistry rules, target and compound dictionaries |
 | `packages/mneme-db` | Schema migrations, seed data, connection settings and SQL repositories |
-| `packages/mneme-ingest` | Adapters for BindingDB, ChEMBL, GtoPdb, GLASS2, Psychedelia, Wikipedia, PDSP, Biased Signaling Atlas, DrugCentral, Papyrus and MultiTargetDB, plus the bulk writer |
+| `packages/mneme-ingest` | Adapters for BindingDB, ChEMBL, GtoPdb, GLASS2, Psychedelia, Wikipedia, PDSP, Biased Signaling Atlas, DrugCentral, Papyrus, MultiTargetDB and PubChem BioAssay, plus the bulk writer |
 | `packages/mneme-pipeline` | Paper acquisition, table and prose extraction, LLM labelling, resolution, validation and batch runs |
 | `packages/mneme-analytics` | DuckDB views, audit queries and exports |
 | `data/` | Local runtime data, ignored by git |
