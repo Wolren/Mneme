@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MNEME</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1>MNEME</h1>
+  <p class="muted">Catalog-scoped pharmacology measurements for psychoactive substances. <a href="/logout">Sign out</a></p>
+  <div class="stats" id="stats"></div>
+  <section>
+    <h2>Substances</h2>
+    <form class="search" id="search">
+      <input id="query" placeholder="Search catalog substances" aria-label="Search catalog substances">
+      <button type="submit">Search</button>
+    </form>
+    <p class="muted" id="result-count"></p>
+    <table><thead><tr><th>Substance</th><th>CID</th><th>Canonical clusters</th></tr></thead><tbody id="substances"></tbody></table>
+  </section>
+  <section id="detail" hidden>
+    <h2 id="detail-title"></h2>
+    <div class="split">
+      <div><h2>Canonical primary clusters</h2><table><thead><tr><th>Target</th><th>Metric</th><th>pKi</th><th>Value nM</th><th>Studies</th></tr></thead><tbody id="canonical"></tbody></table></div>
+      <div><h2>Source measurements</h2><table><thead><tr><th>Target</th><th>Metric</th><th>Value nM</th><th>Source</th><th>Tier</th></tr></thead><tbody id="measurements"></tbody></table></div>
+    </div>
+  </section>
+  <section>
+    <h2>API</h2>
+    <p><code>GET /api/stats</code>, <code>GET /api/substances?q=psilocin</code>, <code>GET /api/canonical?substance_id=cid:4980</code>, <code>GET /api/measurements?substance_id=cid:4980&amp;tier=primary</code></p>
+    <pre>curl -b "mneme_gate=COOKIE" "https://mneme.cierepacha4.workers.dev/api/stats"</pre>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
