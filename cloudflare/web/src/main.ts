@@ -212,7 +212,7 @@ function renderSubstances(): void {
     name.textContent = item.name || item.id;
     const count = document.createElement("span");
     count.className = "substance-count";
-    count.textContent = `${number(item.canonical_count)} clusters`;
+    count.textContent = `${number(item.measurement_count)} measurements`;
     const id = document.createElement("span");
     id.className = "substance-id";
     id.textContent = [item.id, item.cid ? `CID ${item.cid}` : ""].filter(Boolean).join(" · ");
@@ -346,7 +346,7 @@ async function loadDetail(reset = false): Promise<void> {
       const data = await getJson<CanonicalResponse>("/api/canonical", common);
       state.total = data.total;
       renderCanonical(data.canonical);
-      $("detail-count").textContent = `${number(data.count)} of ${number(data.total)} canonical clusters`;
+      $("detail-count").textContent = `${number(data.count)} of ${number(data.total)} primary clusters. Pooled rows are under Source measurements.`;
     } else {
       const data = await getJson<MeasurementsResponse>("/api/measurements", {
         ...common,
