@@ -88,7 +88,13 @@ def clean_value_text(text: str) -> str:
     cleaned = re.sub(r"\[[^\]]*\]", " ", cleaned)
     cleaned = cleaned.replace("\u2013", "-").replace("\u2014", "-").replace("\u2212", "-")
     cleaned = cleaned.replace("\u00b5", "u").replace("\u03bc", "u")
-    cleaned = re.sub(r"(?<=\d),(?=\d)", "", cleaned)
+    cleaned = re.sub(
+        r"(?<=\d)[\u00a0\u202f ](?=\d{3}(?:[\u00a0\u202f ]\d{3})*(?:[.,]\d+)?(?:\D|$))",
+        "",
+        cleaned,
+    )
+    cleaned = re.sub(r"(?<!\b0),(?=\d{3}(?:\D|$))", "", cleaned)
+    cleaned = re.sub(r"(?<=\d),(?=\d)", ".", cleaned)
     cleaned = re.sub(r"^([<>~]=?)\s+", r"\1", cleaned)
     return " ".join(cleaned.split())
 
@@ -267,6 +273,9 @@ def observations_from_table(
             and _relation(explicit_relation) != _relation(parsed["relation"])
         ):
             flags.append("relation_conflict")
+        metric_spec = profile.metrics.get(metric)
+        if metric_spec and metric_spec.log_scale and not metric_spec.log10_molar and relation:
+            relation = {"<": ">", ">": "<", "<=": ">=", ">=": "<="}.get(relation, relation)
 
         variance_raw = field("variance")
         variance = None

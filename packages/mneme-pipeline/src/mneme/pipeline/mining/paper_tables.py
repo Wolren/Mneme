@@ -128,6 +128,32 @@ def save_study_tables(study_dir: str | Path, manifest: dict[str, Any]) -> list[d
     source_sha = sha256_file(source_file)
     table_dir = directory / "tables"
     table_dir.mkdir(parents=True, exist_ok=True)
+    index_path = table_dir / "index.json"
+    marker_path = table_dir / ".source.json"
+    if marker_path.exists():
+        try:
+            marker = json.loads(marker_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            marker = {}
+        if marker.get("source_sha256") == source_sha and marker.get("source_file") == source_file.name:
+            if index_path.exists():
+                try:
+                    return json.loads(index_path.read_text(encoding="utf-8"))
+                except json.JSONDecodeError:
+                    pass
+            return []
+    if index_path.exists():
+        try:
+            existing = json.loads(index_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            existing = []
+        if existing and all(
+            item.get("source_sha256") == source_sha
+            and item.get("source_file") == source_file.name
+            and (table_dir / Path(item.get("csv_file") or "").name).exists()
+            for item in existing
+        ):
+            return existing
     saved = []
     for table in tables:
         safe_id = _safe_table_id(table["table_id"])
@@ -152,27 +178,51 @@ def save_study_tables(study_dir: str | Path, manifest: dict[str, Any]) -> list[d
         json_path = table_dir / f"{safe_id}.json"
         json_path.write_text(json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
         saved.append(record)
-    index_path = table_dir / "index.json"
     index_path.write_text(json.dumps(saved, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    marker_path.write_text(
+        json.dumps({"source_sha256": source_sha, "source_file": source_file.name}, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     return saved
 
 
-def harvest_all_tables(studies_dir: str | Path, index_path: str | Path | None = None) -> dict[str, Any]:
+def _extract_manifest_tables(manifest_path: str) -> dict[str, Any]:
+    path = Path(manifest_path)
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {"available": False, "tables": []}
+    if manifest.get("status") != "available":
+        return {"available": False, "tables": []}
+    try:
+        tables = save_study_tables(path.parent, manifest)
+    except Exception as error:
+        return {"available": True, "tables": [], "error": str(error)[:200], "study_id": manifest.get("study_id")}
+    for table in tables:
+        table["study_dir"] = str(path.parent)
+    return {"available": True, "tables": tables}
+
+
+def harvest_all_tables(
+    studies_dir: str | Path,
+    index_path: str | Path | None = None,
+    *,
+    workers: int = 1,
+) -> dict[str, Any]:
     """Extract tables for every acquired study and write a flat index."""
     root = Path(studies_dir)
+    manifest_paths = [str(path) for path in sorted(root.glob("*/manifest.json"))]
+    if workers > 1 and manifest_paths:
+        from concurrent.futures import ProcessPoolExecutor
+
+        with ProcessPoolExecutor(max_workers=workers) as executor:
+            results = list(executor.map(_extract_manifest_tables, manifest_paths))
+    else:
+        results = [_extract_manifest_tables(path) for path in manifest_paths]
+    study_count = sum(1 for result in results if result.get("available"))
     records: list[dict[str, Any]] = []
-    study_count = 0
-    for manifest_path in sorted(root.glob("*/manifest.json")):
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            continue
-        if manifest.get("status") != "available":
-            continue
-        study_count += 1
-        for table in save_study_tables(manifest_path.parent, manifest):
-            table["study_dir"] = str(manifest_path.parent)
-            records.append(table)
+    for result in results:
+        records.extend(result.get("tables") or [])
     records.sort(key=lambda item: (item.get("study_id") or "", item.get("table_id") or ""))
     if index_path:
         Path(index_path).parent.mkdir(parents=True, exist_ok=True)

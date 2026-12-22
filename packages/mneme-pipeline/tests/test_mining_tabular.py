@@ -181,3 +181,36 @@ def test_log_molar_metrics_convert_to_nm(tmp_path):
     assert log_ic50.metric == "Log IC50"
     assert log_ic50.value_canonical == pytest.approx(100_000.0)
     assert log_ic50.relation == ">"
+
+
+def test_pvalue_censoring_inverts_relation_but_log_molar_does_not(tmp_path):
+    csv_path = tmp_path / "censored.csv"
+    csv_path.write_text(
+        "compound,target,metric,value,unit\n"
+        "Compound A,5-HT2A,pKi,<5,\n"
+        "Compound B,5-HT2A,pKi,>5,\n"
+        "Compound C,5-HT2A,Log KD,<\u22129,log(M)\n",
+        encoding="utf-8",
+    )
+    mapping = tmp_path / "mapping.json"
+    mapping.write_text(
+        '{"profile":"receptor_affinity","columns":{"substance_name":"compound","target_name":"target",'
+        '"metric":"metric","value_raw":"value","unit":"unit"}}',
+        encoding="utf-8",
+    )
+    result = mine_tabular(csv_path, mapping)
+    by_name = {item.substance_name: item for item in result.observations}
+    assert by_name["Compound A"].relation == ">"
+    assert by_name["Compound A"].value_canonical == pytest.approx(10_000.0)
+    assert by_name["Compound B"].relation == "<"
+    assert by_name["Compound B"].value_canonical == pytest.approx(10_000.0)
+    assert by_name["Compound C"].relation == "<"
+    assert by_name["Compound C"].value_canonical == pytest.approx(1.0)
+
+
+def test_decimal_commas_and_thousands_separators():
+    assert clean_value_text("1,19") == "1.19"
+    assert clean_value_text("1,266") == "1266"
+    assert clean_value_text("0,125") == "0.125"
+    assert clean_value_text("10,346 \u00b1 1,099") == "10346 \u00b1 1099"
+    assert clean_value_text(">10 000") == ">10000"

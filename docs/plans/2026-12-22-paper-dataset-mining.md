@@ -128,3 +128,38 @@ mneme-mine-dataset wikipedia-studies \
 ```
 
 The command merges new studies into an existing list by default. Use `--replace` for a fresh build, or `--seed TITLE --depth N` to walk cached wiki links recursively from selected articles. Citation identifiers are grouped across pages, so the same study cited with a DOI on one page and a PMID on another becomes one record.
+
+## Paper Acquisition and Table Mining
+
+Each study in the list is acquired into its own directory with a checkpoint manifest, PDF, JATS XML, and supplementary files where available. Sources are tried in order: local Zotero attachment snapshot, local paper folders, Europe PMC metadata, full-text XML and PDFs, OpenAlex open-access locations, Semantic Scholar open-access PDFs, and study URLs ending in PDF. Missing DOI-bearing papers are backfilled with the Sci-Hub skill script under its measured rate limits, with each returned PDF checked against the DOI or title before it enters the study directory.
+
+```bash
+mneme-mine-dataset acquire --studies data/studies.jsonl --out data/studies \
+  --zotero-db path/to/zotero.sqlite --workers 6 --summary data/acquisition_summary.json
+```
+
+Acquired papers are converted into deterministic table artifacts. JATS tables come from `table-wrap` elements and PDF tables from pdfplumber, each with a CSV grid and a JSON record carrying caption, footnotes, source hash and provenance.
+
+```bash
+mneme-mine-dataset tables --studies-dir data/studies \
+  --index data/paper_tables_index.jsonl --summary data/paper_tables_summary.json --workers 6
+mneme-mine-dataset paper-tasks --index data/paper_tables_index.jsonl \
+  --out-dir data/paper_tasks --batch-size 4 --skip-done
+```
+
+Harness subagents read task packets and write mapping, meta and optional tidy long-format CSV files under `data/paper_work/<study_id>/`. Deterministic mining then applies those mappings and exports snapshots with verification tasks:
+
+```bash
+mneme-mine-dataset run-jobs --work-dir data/paper_work \
+  --datasets-dir data/datasets --studies-dir data/studies
+```
+
+Verification subagents return JSONL verdicts in `data/verdicts/<dataset_id>.jsonl`. The same command applies them and persists verified observations:
+
+```bash
+mneme-mine-dataset run-jobs --work-dir data/paper_work \
+  --datasets-dir data/datasets --studies-dir data/studies \
+  --verdicts-dir data/verdicts --persist
+```
+
+Deterministic conversion handles p-value log metrics with relation inversion under censoring, log10 molar metrics via `10^(value + 9)`, space-separated thousands, and decimal commas such as `1,19`.

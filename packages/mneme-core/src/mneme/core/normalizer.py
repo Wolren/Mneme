@@ -124,6 +124,13 @@ def sanitize(cell_text):
     text_clean = _FOOTNOTE_REGEX.sub("", text).strip()
     text_clean = text_clean.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-")
     text_clean = re.sub(r"^-{2,}", "-", text_clean)
+    text_clean = re.sub(
+        r"(?<=\d)[\u00a0\u202f ](?=\d{3}(?:[\u00a0\u202f ]\d{3})*(?:[.,]\d+)?(?:\D|$))",
+        "",
+        text_clean,
+    )
+    text_clean = re.sub(r"(?<!\b0),(?=\d{3}(?:\D|$))", "", text_clean)
+    text_clean = re.sub(r"(?<=\d),(?=\d)", ".", text_clean)
     footnote = text != text_clean
     if footnote:
         result["note"] = f"footnote in original: {text}"
@@ -134,6 +141,10 @@ def sanitize(cell_text):
         text_clean,
         flags=re.IGNORECASE,
     ).strip()
+    approximate_range = False
+    if re.match(r"^[~\u2248]\s*-?[\d.]+\s*(?:[\u2013\-]|to)\s*-?[\d.]+", text_clean, re.IGNORECASE):
+        text_clean = text_clean.lstrip("~\u2248 ").strip()
+        approximate_range = True
 
     # Extract unit embedded in value string: "1.2 nM", "12.3 ± 1.2 µM"
     unit_match = _EMBEDDED_UNIT.search(text_clean)
@@ -235,6 +246,8 @@ def sanitize(cell_text):
             break
 
     # Final fallback: try to extract any number
+    if approximate_range and result["relation"] is None and result["value"] is not None:
+        result["relation"] = "~"
     if result["value"] is None:
         last_chance = re.search(r"(-?[\d.]+(?:[eE][+-]?\d+)?)", text_clean)
         if last_chance:

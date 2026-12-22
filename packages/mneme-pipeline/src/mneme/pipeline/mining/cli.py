@@ -67,6 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
     tables.add_argument("--studies-dir", default=str(data_dir() / "studies"))
     tables.add_argument("--index", default=str(data_dir() / "paper_tables_index.jsonl"))
     tables.add_argument("--summary")
+    tables.add_argument("--workers", type=int, default=6)
     tasks = subparsers.add_parser("paper-tasks", help="Build subagent work packets from extracted paper tables")
     tasks.add_argument("--index", default=str(data_dir() / "paper_tables_index.jsonl"))
     tasks.add_argument("--out-dir", default=str(data_dir() / "paper_tasks"))
@@ -188,7 +189,7 @@ def main(argv=None) -> int:
         print(json.dumps(summary, indent=2, sort_keys=True))
         return 0
     if args.command == "tables":
-        summary = harvest_all_tables(args.studies_dir, args.index)
+        summary = harvest_all_tables(args.studies_dir, args.index, workers=args.workers)
         if args.summary:
             Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=2, sort_keys=True))

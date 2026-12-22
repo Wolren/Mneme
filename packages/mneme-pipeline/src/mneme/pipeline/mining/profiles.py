@@ -158,6 +158,8 @@ def _receptor_profile() -> StudyProfile:
         "Log Kd": MetricSpec("Log Kd", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True, log10_molar=True),
         "Log IC50": MetricSpec("Log IC50", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True, log10_molar=True),
         "Log EC50": MetricSpec("Log EC50", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True, log10_molar=True),
+        "Kb": MetricSpec("Kb", "concentration", "nM", concentration, 1e-4, 1e7),
+        "Ke": MetricSpec("Ke", "concentration", "nM", concentration, 1e-4, 1e7),
         "Emax": MetricSpec("Emax", "percent", "%", {"%": 1.0}, 0.0, 300.0),
     }
     aliases = {
@@ -173,6 +175,8 @@ def _receptor_profile() -> StudyProfile:
         "logkd": "Log Kd",
         "logic50": "Log IC50",
         "logec50": "Log EC50",
+        "kb": "Kb",
+        "ke": "Ke",
         "emax": "Emax",
         "efficacy": "Emax",
     }
@@ -216,6 +220,23 @@ def _pk_profile() -> StudyProfile:
         ),
         "Vd": MetricSpec("Vd", "volume", "L/kg", {"l/kg": 1.0, "ml/kg": 0.001}, 0.0, 1e6),
         "F": MetricSpec("F", "percent", "%", {"%": 1.0}, 0.0, 100.0),
+        "Clint": MetricSpec(
+            "Clint",
+            "clearance",
+            "mL/min/kg",
+            {"ml/min/kg": 1.0, "l/h/kg": 1000 / 60, "ml/h/kg": 1 / 60},
+            0.0,
+            1e9,
+        ),
+        "Protein binding": MetricSpec("Protein binding", "percent", "%", {"%": 1.0}, 0.0, 100.0),
+        "Cp": MetricSpec(
+            "Cp",
+            "concentration",
+            "ng/mL",
+            {"ng/ml": 1.0, "ug/ml": 1000.0, "ug/l": 1.0, "mg/l": 1000.0, "mg/ml": 1_000_000.0, "ng/l": 0.001},
+            0.0,
+            1e9,
+        ),
     }
     aliases = {
         "cmax": "Cmax",
@@ -234,6 +255,11 @@ def _pk_profile() -> StudyProfile:
         "volumeofdistribution": "Vd",
         "f": "F",
         "bioavailability": "F",
+        "clint": "Clint",
+        "proteinbinding": "Protein binding",
+        "cp": "Cp",
+        "cp12hrspostdose": "Cp",
+        "plasmaconcentration": "Cp",
     }
     return StudyProfile(
         name="pharmacokinetics",
