@@ -25,6 +25,7 @@ def test_audit_and_export_modules_expose_entrypoints():
 
 def test_analytics_views_keep_primary_and_wikipedia_gaps_separate():
     assert analytics.ANALYTICS_SQL.count("m.evidence_tier = 'primary'") == 4
+    assert "COUNT(DISTINCT m.study_key)" in analytics.ANALYTICS_SQL
     assert "v_wikipedia_gaps" in analytics.ANALYTICS_SQL
 
 
@@ -89,3 +90,30 @@ def test_export_bucket_for_pooled_wikipedia_measurement():
             },
         )
     ]
+
+
+def test_export_records_carry_source_url_when_available():
+    row = (
+        "cid:1",
+        1,
+        "LSD",
+        None,
+        "P14416",
+        "D2",
+        "DRD2",
+        "human",
+        "Ki",
+        None,
+        100.0,
+        None,
+        None,
+        "wikipedia",
+        "wikipedia",
+        "wikipedia",
+        "",
+        None,
+        1,
+        "https://en.wikipedia.org/w/index.php?title=LSD&oldid=123",
+    )
+    record = export_journal.records_for(row)[0][1]
+    assert record["sourceUrl"] == "https://en.wikipedia.org/w/index.php?title=LSD&oldid=123"

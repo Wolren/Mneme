@@ -11,6 +11,8 @@ MNEME is a shared pharmacology database and toolchain. Contributions can add a p
 
 Use `uv run pytest packages/mneme-core` to focus on one package. Tests must not require a live PostgreSQL server or network access.
 
+PostgreSQL integration tests are skipped by default. To run them, set `MNEME_TEST_PG_DSN` to a disposable database whose name contains `test`. Those tests reset the `public` schema, apply every migration and exercise the real writer and paper promotion paths.
+
 ## Repository map
 
 | Path | What belongs there |
@@ -47,6 +49,14 @@ The primary and pooled split is a hard rule. Wikipedia is pooled tertiary data. 
 Adapters for direct or curated databases stay in the primary tier. Add any tertiary summary source to `POOLED_SOURCES` in `mneme-ingest/src/mneme/ingest/base.py`, set its `evidence_tier` in the adapter and give it an explicit low-authority priority. The writer derives the tier from the source, and the database check constraint keeps Wikipedia rows pooled.
 
 Pooled Wikipedia rows are exported only when no primary measurement exists for the same substance, target, metric and compatible species. Unspecified Wikipedia species matches any primary species. Keep the `evidence_tier = 'primary'` filters in the PostgreSQL and DuckDB views, keep Wikipedia Emax separate, and add a regression test whenever these views or the export queries change.
+
+Wikipedia remains a useful pooled source for Nepenthe Journal and other wikis. Record its page title and revision in `source_url` and keep the raw pooled rows available even when the gap export suppresses duplicates.
+
+## Provenance and study deduplication
+
+Every measurement needs a non-empty `source`, `source_record_id` and `study_key`. Add a public `source_url` whenever one exists, including the Wikipedia revision URL or DOI and PubMed links.
+
+Use `mneme.core.provenance.study_key_for` for new writers. It normalizes DOI first, then PMID, then falls back to `source:<source>:<source_record_id>`. This keeps one paper carried by several aggregators in one study group. Canonical `source_count` counts aggregators and `study_count` counts independent studies. Conflict and consistency views must continue to count distinct study keys. Add a test with two aggregators sharing one DOI whenever these rules change.
 
 ## Database migrations
 

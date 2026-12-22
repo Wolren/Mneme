@@ -22,7 +22,7 @@ QUERY = """
            m.target_id, t.name, t.gene, t.species,
            m.metric_type, m.action_type, m.value_nm, m.relation, m.emax,
            m.representative_source, m.representative_upstream, m.effective_source,
-           m.pmid, m.doi, m.source_count
+           m.pmid, m.doi, m.study_count, m.representative_source_url
     FROM v_canonical_affinity m
     JOIN substances s ON s.id = m.substance_id
     LEFT JOIN targets t ON t.uniprot_id = m.target_id
@@ -43,7 +43,7 @@ WIKIPEDIA_QUERY = """
            m.target_id, t.name, t.gene, m.species,
            m.metric_type, m.action_type, m.value_nm, m.relation, m.emax,
            m.representative_source, m.representative_upstream, m.effective_source,
-           m.pmid, m.doi, 1
+           m.pmid, m.doi, 1, m.source_url
     FROM v_wikipedia_unmatched m
     JOIN substances s ON s.id = m.substance_id
     LEFT JOIN targets t ON t.uniprot_id = m.target_id
@@ -136,7 +136,8 @@ def records_for(row) -> list[tuple[str, dict]]:
         pmid,
         doi,
         source_count,
-    ) = row
+    ) = row[:19]
+    source_url = row[19] if len(row) > 19 else None
     name = target_name or target_id or "Unknown"
     keys = [k for k in (upstream or "").split("+") if k] or [source]
     out: list[tuple[str, dict]] = []
@@ -208,6 +209,8 @@ def records_for(row) -> list[tuple[str, dict]]:
                 record["ec50NM"] = value if metric == "EC50" else None
                 record["ic50NM"] = value if metric == "IC50" else None
         if record is not None:
+            if source_url:
+                record["sourceUrl"] = source_url
             out.append((bucket, record))
     return out
 

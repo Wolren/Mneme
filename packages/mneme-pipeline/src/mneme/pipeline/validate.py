@@ -4,6 +4,7 @@ Applies validation gates and promotes extractions to canonical measurements.
 """
 
 from mneme.core.normalizer import compute_pki, convert_to_nm, flag_near_boundary, sanitize, validate_value
+from mneme.core.provenance import source_url_for, study_key_for
 from mneme.db import get_conn
 
 
@@ -166,20 +167,26 @@ def process_extractions(paper_id, extractions):
         substance_id = ext.get("resolved_substance_id")
         if confidence in ("high", "medium", "low") and target_id and substance_id:
             source_priority = 3 if confidence == "high" else 5
+            source_record_id = f"extraction:{db_id}"
+            study_key = study_key_for(source, source_record_id, doi, pmid)
+            source_url = source_url_for(source, source_record_id, doi, pmid)
             try:
                 cur.execute(
                     """INSERT INTO measurements
                        (substance_id, target_id, assay_id, metric_type, value_nm, pki_value,
                         action_type, signaling_pathway,
                         species, tissue,
-                        source, source_priority, pmid, doi, confidence)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                       ON CONFLICT (substance_id, target_id, metric_type, source,
-                                    COALESCE(action_type, ''), COALESCE(signaling_pathway, ''))
+                        source, source_priority, pmid, doi, confidence,
+                        source_record_id, study_key, source_url, evidence_tier)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                               %s, %s, %s, 'primary')
+                       ON CONFLICT (source, source_record_id) WHERE source_record_id IS NOT NULL
                        DO UPDATE SET
                            value_nm = EXCLUDED.value_nm,
                            pki_value = EXCLUDED.pki_value,
                            confidence = EXCLUDED.confidence,
+                           study_key = EXCLUDED.study_key,
+                           source_url = COALESCE(EXCLUDED.source_url, measurements.source_url),
                            updated_at = now()""",
                     (
                         substance_id,
@@ -197,6 +204,9 @@ def process_extractions(paper_id, extractions):
                         pmid,
                         doi,
                         confidence,
+                        source_record_id,
+                        study_key,
+                        source_url,
                     ),
                 )
                 promoted += 1

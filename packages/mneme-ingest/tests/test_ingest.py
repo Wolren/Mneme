@@ -284,10 +284,16 @@ def test_wikipedia_is_always_a_pooled_source():
         "metric_type": "Ki",
         "value_nm": 10.0,
         "pki_value": 8.0,
+        "doi": "https://doi.org/10.1/ABC.",
         "source_record_id": "record-1",
     }
-    assert writer._measurement_rows([record], "wikipedia", "live")[0][-1] == "pooled"
-    assert writer._measurement_rows([record], "bindingdb", None)[0][-1] == "primary"
+    wiki_row = writer._measurement_rows([{**record, "doi": None}], "wikipedia", "live")[0]
+    binding_row = writer._measurement_rows([record], "bindingdb", None)[0]
+    chembl_row = writer._measurement_rows([{**record, "doi": "10.1/abc"}], "chembl", "37")[0]
+    assert wiki_row[-3] == "pooled"
+    assert binding_row[-3] == "primary"
+    assert binding_row[-2] == chembl_row[-2] == "doi:10.1/abc"
+    assert binding_row[-1] == "https://doi.org/10.1/abc"
 
 
 def test_wikipedia_adapter_marks_records_as_pooled(tmp_path, monkeypatch):
@@ -309,3 +315,4 @@ def test_wikipedia_adapter_marks_records_as_pooled(tmp_path, monkeypatch):
     assert len(records) == 1
     assert records[0]["evidence_tier"] == "pooled"
     assert records[0]["confidence"] == "medium"
+    assert records[0]["source_url"] == "https://en.wikipedia.org/w/index.php?title=LSD&oldid=123"

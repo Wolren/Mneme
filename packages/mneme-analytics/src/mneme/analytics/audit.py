@@ -30,7 +30,9 @@ FROM (
 
 PROVENANCE = """
 SELECT count(*) FILTER (WHERE source_record_id IS NULL) AS without_record_id,
+       count(*) FILTER (WHERE study_key IS NULL)        AS without_study_key,
        count(*) FILTER (WHERE source_priority IS NULL)  AS without_priority,
+       count(*) FILTER (WHERE source_url IS NULL)       AS without_url,
        count(*) FILTER (WHERE value_nm <= 0)            AS non_positive
 FROM measurements
 """
@@ -46,7 +48,7 @@ WIKIPEDIA_GAPS = "SELECT count(*) FROM v_wikipedia_unmatched"
 
 CROSS_SOURCE = """
 SELECT count(*) AS clusters,
-       count(*) FILTER (WHERE source_count >= 2) AS multi_source
+       count(*) FILTER (WHERE study_count >= 2) AS multi_study
 FROM v_canonical_affinity
 """
 
@@ -85,19 +87,19 @@ def main(limit: int = 12) -> None:
     cur.execute(DUPLICATES)
     print("duplicate (source, source_record_id) keys:", cur.fetchone()[0])
     cur.execute(PROVENANCE)
-    print("rows without record id / priority / positive value:", cur.fetchone())
+    print("rows without record id / study key / priority / url / positive value:", cur.fetchone())
 
     print("\n== canonical layer ==")
     cur.execute(CROSS_SOURCE)
     clusters, multi = cur.fetchone()
-    print(f"clusters {clusters}, of which multi-source {multi} ({100.0 * multi / max(clusters, 1):.1f}%)")
+    print(f"clusters {clusters}, of which multi-study {multi} ({100.0 * multi / max(clusters, 1):.1f}%)")
 
     print(f"\n== top {limit} cross-source disagreements ==")
     cur.execute(AGREEMENT, (limit,))
-    for name, gene, metric, species, min_nm, max_nm, spread, sources in cur.fetchall():
+    for name, gene, metric, species, min_nm, max_nm, spread, studies in cur.fetchall():
         print(
             f"{name:24s} {gene:8s} {metric:5s} {species:10s} "
-            f"{min_nm:>10} to {max_nm:>10} nM  spread {spread}  sources {sources}"
+            f"{min_nm:>10} to {max_nm:>10} nM  spread {spread}  studies {studies}"
         )
 
     cur.close()

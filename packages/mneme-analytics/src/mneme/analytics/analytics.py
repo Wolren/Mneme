@@ -53,6 +53,8 @@ SELECT
     m.confidence,
     m.pmid,
     m.doi,
+    m.study_key,
+    m.source_url,
     a.method_type,
     a.readout_technology,
     a.assay_category,
@@ -119,11 +121,11 @@ SELECT
     m.metric_type,
     m.action_type,
     m.signaling_pathway,
-    COUNT(DISTINCT m.source) AS source_count,
+    COUNT(DISTINCT m.study_key) AS source_count,
     LIST(DISTINCT m.source) AS sources,
     MIN(m.value_nm) AS min_nm,
     MAX(m.value_nm) AS max_nm,
-    CASE WHEN COUNT(DISTINCT m.source) >= 2 THEN 'multi_source' ELSE 'single_source' END AS coverage
+    CASE WHEN COUNT(DISTINCT m.study_key) >= 2 THEN 'multi_study' ELSE 'single_study' END AS coverage
 FROM pg_db.public.measurements m
 JOIN pg_db.public.substances s ON m.substance_id = s.id
 JOIN pg_db.public.targets t ON m.target_id = t.uniprot_id

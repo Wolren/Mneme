@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from urllib.parse import quote
 
 from mneme.db import get_conn
 
@@ -66,6 +67,13 @@ class WikipediaAdapter(SourceAdapter):
                     self.skip("bad_value")
                     continue
                 gene, target_name = targets[uniprot]
+                title = row.get("title") or ""
+                revid = str(row.get("revid") or "")
+                source_url = (
+                    f"https://en.wikipedia.org/w/index.php?title={quote(title.replace(' ', '_'))}&oldid={revid}"
+                    if title and revid
+                    else None
+                )
                 yield {
                     "cid": int(row["cid"]) if row.get("cid") else None,
                     "inchikey": None,
@@ -85,6 +93,7 @@ class WikipediaAdapter(SourceAdapter):
                     "upstream_source": "wikipedia",
                     "confidence": "medium",
                     "evidence_tier": "pooled",
+                    "source_url": source_url,
                     "source_record_id": stable_record_id(
                         "wikipedia",
                         row.get("title"),

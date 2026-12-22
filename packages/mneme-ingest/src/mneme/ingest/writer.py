@@ -7,6 +7,7 @@ import io
 
 import psycopg2.extras as extras
 
+from mneme.core.provenance import source_url_for, study_key_for
 from mneme.db import get_conn
 
 from .base import SOURCE_PRIORITY, evidence_tier_for, substance_id_for, validate
@@ -35,6 +36,8 @@ _MEASUREMENT_COLUMNS = (
     "confidence",
     "upstream_source",
     "evidence_tier",
+    "study_key",
+    "source_url",
 )
 
 _MEASUREMENT_SQL = f"""
@@ -47,6 +50,8 @@ ON CONFLICT (source, source_record_id) WHERE source_record_id IS NOT NULL DO UPD
     confidence       = EXCLUDED.confidence,
     upstream_source  = COALESCE(EXCLUDED.upstream_source, measurements.upstream_source),
     evidence_tier    = EXCLUDED.evidence_tier,
+    study_key        = EXCLUDED.study_key,
+    source_url       = COALESCE(EXCLUDED.source_url, measurements.source_url),
     updated_at       = now()
 """
 
@@ -95,7 +100,7 @@ CREATE TEMP TABLE IF NOT EXISTS _stg_meas (
     signaling_pathway TEXT, emax DOUBLE PRECISION, hill_slope DOUBLE PRECISION,
     n_value INTEGER, species TEXT, tissue TEXT, source TEXT, source_priority INTEGER,
     source_record_id TEXT, source_version TEXT, pmid TEXT, doi TEXT, confidence TEXT,
-    upstream_source TEXT, evidence_tier TEXT
+    upstream_source TEXT, evidence_tier TEXT, study_key TEXT, source_url TEXT
 ) ON COMMIT PRESERVE ROWS;
 """
 
@@ -141,6 +146,8 @@ ON CONFLICT (source, source_record_id) WHERE source_record_id IS NOT NULL DO UPD
     confidence       = EXCLUDED.confidence,
     upstream_source  = COALESCE(EXCLUDED.upstream_source, measurements.upstream_source),
     evidence_tier    = EXCLUDED.evidence_tier,
+    study_key        = EXCLUDED.study_key,
+    source_url       = COALESCE(EXCLUDED.source_url, measurements.source_url),
     updated_at       = now()
 """
 
@@ -244,6 +251,15 @@ def _measurement_rows(records, source: str, version: str | None, assay_ids: dict
     for rec in records:
         key = (rec.get("pmid"), rec.get("method_type"))
         assay_id = (assay_ids or {}).get(key)
+        record_id = rec["source_record_id"]
+        study_key = study_key_for(source, record_id, rec.get("doi"), rec.get("pmid"))
+        source_url = source_url_for(
+            source,
+            record_id,
+            rec.get("doi"),
+            rec.get("pmid"),
+            rec.get("source_url"),
+        )
         rows.append(
             (
                 substance_id_for(rec),
@@ -262,13 +278,15 @@ def _measurement_rows(records, source: str, version: str | None, assay_ids: dict
                 rec.get("tissue"),
                 source,
                 priority,
-                rec["source_record_id"],
+                record_id,
                 version,
                 rec.get("pmid") or "",
                 rec.get("doi"),
                 rec.get("confidence", "medium"),
                 rec.get("upstream_source"),
                 tier,
+                study_key,
+                source_url,
             )
         )
     return rows
