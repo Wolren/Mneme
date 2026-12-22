@@ -1,0 +1,17 @@
+{
+  "profile": "receptor_affinity",
+  "profile_version": "1.0.0",
+  "header_row": 1,
+  "columns": {
+    "substance_name": "compound",
+    "target_name": "target",
+    "metric": "metric",
+    "value_raw": "value",
+    "unit": "unit",
+    "species": "species",
+    "method": "method",
+    "n": "n"
+  },
+  "defaults": {"species": "human"},
+  "context_columns": ["notes", "pmid"]
+}

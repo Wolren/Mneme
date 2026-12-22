@@ -1,0 +1,11 @@
+compound,metric,value,unit,species,n,method,notes
+Compound A,Cmax,2,µg/mL,human,6,LC-MS/MS,plasma
+Compound A,Tmax,30,min,human,6,LC-MS/MS,plasma
+Compound A,t1/2,4,h,human,6,LC-MS/MS,plasma
+Compound A,AUC,120,µg*h/mL,human,6,LC-MS/MS,plasma
+Compound A,CL,15,mL/min/kg,human,6,LC-MS/MS,plasma
+Compound A,Vd,2,L/kg,human,6,LC-MS/MS,plasma
+Compound A,F,75,%,human,6,LC-MS/MS,plasma
+Compound B,Cmax,500,ng/mL,rat,5,LC-MS/MS,plasma
+Compound B,Tmax,0.5,h,rat,5,LC-MS/MS,plasma
+Compound C,t1/2,5,banana,human,5,unknown,

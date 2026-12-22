@@ -1,0 +1,9 @@
+compound,target,metric,value,unit,species,method,n,notes,pmid
+Compound A,5-HT2A,Ki,12.5,nM,human,radioligand binding,3,primary assay,12345
+Compound A,5-HT2A,Ki,>10000,nM,human,radioligand binding,3,censored,12345
+Compound B,D2,pKi,8.3,,human,functional,4,,12346
+Compound B,D2,Emax,85,%,human,functional,4,,12346
+Compound C,5-HT2A,Ki,1.2-3.4,nM,human,radioligand binding,2,range,12347
+Compound D,5-HT2A,Ki,ND,nM,human,radioligand binding,2,missing,12347
+Compound E,5-HT2A,Ki,5 uM,,human,radioligand binding,2,embedded unit,12347
+Compound F,5-HT2A,Ki,12 ± 2,nM,human,radioligand binding,5,mean sem,12348
