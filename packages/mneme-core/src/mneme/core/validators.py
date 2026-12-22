@@ -123,19 +123,19 @@ def convert_to_nm(value, unit, metric_type=None):
     elif unit_lower in ("m", "m", "molar"):
         return val * 1_000_000_000, True, relation_hint
     elif unit_lower in ("%", "percent", "percentage"):
-        # Emax / %inhibition — only valid if metric is functional
+        # Emax / %inhibition - only valid if metric is functional
         return val, True, relation_hint
     elif unit_lower in ("ng/ml", "mg/ml", "ug/ml", "μg/ml"):
-        # Weight/volume concentrations — can't convert without MW
+        # Weight/volume concentrations - can't convert without MW
         return val, True, relation_hint
     elif unit_lower in ("", "-", "n/a", "na", "nd", "nt", "not determined"):
-        # No unit — assume nM for Ki/IC50/EC50/Kd
+        # No unit - assume nM for Ki/IC50/EC50/Kd
         if metric_lower in ("ki", "ic50", "ec50", "kd", "potency"):
             return val, True, relation_hint
         # Otherwise pass through
         return val, True, relation_hint
     else:
-        # Unknown unit — pass through with warning
+        # Unknown unit - pass through with warning
         return val, True, relation_hint
 
 

@@ -1,17 +1,40 @@
+<div align="center">
+
 # MNEME
 
-MNEME is a pharmacology data platform. It turns public datasets and published papers into a traceable PostgreSQL database of substance-target affinities, including Ki, Kd, IC50, EC50 and Emax values, with assay context, provenance and validation.
+A traceable pharmacology database and extraction pipeline for substance-target affinity data.
 
-The repository is a `uv` workspace. Each package owns one part of the system, so a contributor can add a data source, change a normalisation rule or extend an export without touching the whole pipeline.
+[![CI](https://github.com/Wolren/Mneme/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Wolren/Mneme/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python)](https://github.com/Wolren/Mneme/blob/main/pyproject.toml)
+[![Last commit](https://img.shields.io/github/last-commit/Wolren/Mneme)](https://github.com/Wolren/Mneme/commits/main)
+
+</div>
+
+MNEME collects pharmacology measurements from public databases and published papers into PostgreSQL. Every measurement keeps its source, source record, study identity and a public source link where one exists. The repository is a `uv` workspace split into five installable packages.
+
+## How it works
+
+```mermaid
+graph LR
+    Datasets[Public datasets] --> Ingest[mneme-ingest]
+    Papers[Published papers] --> Pipeline[mneme-pipeline]
+    Ingest --> DB[(PostgreSQL)]
+    Pipeline --> DB
+    DB --> Analytics[mneme-analytics]
+    Analytics --> Outputs[DuckDB views and exports]
+    Core[mneme-core] -.->|shared rules| Ingest
+    Core -.-> Pipeline
+    Core -.-> Analytics
+```
 
 ## Packages
 
 | Package | Import name | Responsibility |
 |---|---|---|
-| `mneme-core` | `mneme.core` | Value normalisation, chemistry gates, target and compound dictionaries, scope filters |
-| `mneme-db` | `mneme.db` | PostgreSQL schema, migrations, seed data, connection settings and repositories |
+| `mneme-core` | `mneme.core` | Value normalisation, chemistry gates, target and compound dictionaries, study keys |
+| `mneme-db` | `mneme.db` | PostgreSQL schema, migrations, seed data and repositories |
 | `mneme-ingest` | `mneme.ingest` | Dataset adapters, bulk writer, catalog scoping, Wikipedia resolver and miner |
-| `mneme-pipeline` | `mneme.pipeline` | Paper download, table and prose extraction, LLM labelling, entity resolution, validation and batch runs |
+| `mneme-pipeline` | `mneme.pipeline` | Paper download, table and prose extraction, LLM labelling, entity resolution and validation |
 | `mneme-analytics` | `mneme.analytics` | DuckDB views, audit queries and Journal export |
 
 Dependencies point towards `mneme-core` and `mneme-db`. The ingest, pipeline and analytics packages do not import each other. See [docs/architecture.md](docs/architecture.md) for the boundaries and data flow.
@@ -27,13 +50,13 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-The default install includes everything needed to run the offline tests and the CSV, XLSX and pdfplumber extraction paths. Camelot and gmft are optional because they pull in computer vision and deep learning dependencies:
+The default install covers the offline tests and the CSV, XLSX and pdfplumber extraction paths. Camelot and gmft are optional because they bring in large computer vision and deep learning dependencies:
 
 ```bash
 uv pip install -e "packages/mneme-pipeline[tables]"
 ```
 
-PostgreSQL is only needed for commands that read or write the database. Unit tests use temporary files and fixtures.
+PostgreSQL is required for commands that read or write the database. Unit tests use temporary files and fixtures. PostgreSQL integration tests run when `MNEME_TEST_PG_DSN` points to a disposable database.
 
 ## Configuration
 
@@ -56,28 +79,21 @@ Credentials belong in environment variables or an ignored `.env` file. Do not co
 
 ## Database setup
 
-Create an empty PostgreSQL database, set the `MNEME_*` connection variables, then run the migrations and seed data:
+Create an empty PostgreSQL database, set the `MNEME_*` connection variables, then apply the migrations and seed data:
 
 ```bash
 uv run --env-file .env mneme-db-migrate
 uv run --env-file .env mneme-db-seed
 ```
 
-The migrations live inside `mneme-db` and run in filename order. `000_schema.sql` creates the base schema. Migrations `001` through `008` add variant tracking, provenance, canonical views, censored-value handling and Emax support. `009_evidence_tiers.sql` adds the primary and pooled evidence split. `010_provenance_and_study_keys.sql` adds study keys, source URLs and non-empty provenance constraints.
+Migrations live in `mneme-db` and run in filename order. `mneme-db-migrate` creates the schema and records applied files in `_migrations`. `mneme-db-seed` loads the target dictionary and validation rules.
 
-## Evidence tiers and duplicates
+## Evidence and provenance
 
-Wikipedia is pooled tertiary data and is kept apart from primary measurements. Every measurement carries `evidence_tier` set to `primary` or `pooled`. The Wikipedia adapter is always classified as `pooled`, and the writer derives the tier from the source so a Wikipedia record cannot be promoted to primary.
-
-Primary canonical views read `evidence_tier = 'primary'` only. This applies to `v_canonical_affinity`, `v_measurement_conflicts`, `v_cross_source_consistency`, `v_cross_source_outliers`, `v_best_affinity` and the DuckDB affinity views. Wikipedia never joins a primary cluster, never counts as an independent source and never wins a representative value.
-
-Pooled Wikipedia rows stay available through `v_pooled_observations`. Export reads them only from `v_wikipedia_unmatched` and `v_wikipedia_unmatched_emax`, and only when no primary measurement covers the same substance, target, metric and compatible species. An unspecified Wikipedia species matches any primary species. Wikipedia rows are also deduplicated within their own tier, and Wikipedia Emax values are aggregated separately from primary Emax values.
-
-Wikipedia remains useful as a pooled layer for Nepenthe Journal and other wikis. Each new Wikipedia ingest records its page title and revision through a stable `source_url`, while the raw rows stay available even when they are suppressed from the gap export because primary data already covers them. Exported records include `sourceUrl` when one exists, including the exact Wikipedia revision link.
-
-To attach revision URLs to Wikipedia rows ingested before migration 010, re-ingest the local JSONL with `mneme-ingest --source wikipedia --path data/wikipedia_records.jsonl --replace`.
-
-Every measurement must carry a non-empty `source`, `source_record_id` and `study_key`. The `study_key` normalizes DOI or PMID values so the same study carried by BindingDB and ChEMBL counts once. When neither identifier exists, the key falls back to the source and source record. `v_canonical_affinity` reports both `source_count` for aggregators and `study_count` for independent studies. Conflict and consistency views count distinct study keys, so duplicate copies of one paper do not create false cross-source conflicts.
+- **Primary measurements** enter canonical, conflict, consistency and DuckDB analytics views only when `evidence_tier = 'primary'`. `study_key` normalizes DOI or PMID values so the same paper carried by BindingDB and ChEMBL counts once. Canonical output reports `source_count` for aggregators and `study_count` for independent studies.
+- **Pooled Wikipedia measurements** are stored with `evidence_tier = 'pooled'`, priority `99` and a revision `source_url`. Raw rows stay available through `v_pooled_observations` for Nepenthe Journal and other wikis. Exported records include `sourceUrl` when one exists.
+- **Wikipedia gap export** reads `v_wikipedia_unmatched` and `v_wikipedia_unmatched_emax`. A pooled row is eligible only when no primary measurement covers the same substance, target, metric and compatible species. Unspecified Wikipedia species matches any primary species. Wikipedia rows are deduplicated within their own tier, and Wikipedia Emax is aggregated separately.
+- **Required provenance.** Every measurement carries a non-empty `source`, `source_record_id` and `study_key`. If a Wikipedia row has no revision URL, re-ingest it with `mneme-ingest --source wikipedia --path data/wikipedia_records.jsonl --replace`.
 
 ## Commands
 
@@ -99,26 +115,26 @@ Commands that accept options print them with `--help`. The extraction pipeline e
 
 ## Runtime data
 
-Generated data lives under `data/` by default and is ignored by git. The layout is:
+Generated files live under `data/` by default and are ignored by git. Set `MNEME_DATA_DIR` to keep this state elsewhere.
 
-```text
-data/
-  analytics/mneme_analytics.duckdb
-  exports/
-  papers/main/
-  papers/supplemental/
-  wikipedia_cache/
-  batch_checkpoint.json
-  catalog_scope.json
-  cid_cache.json
-  pubchem_inchikeys.json
-  wikipedia_records.jsonl
-  wikipedia_titles.json
-```
-
-Set `MNEME_DATA_DIR` to keep this state elsewhere. Existing files in `data/` from before the monorepo split stay local and are not part of the initial git history.
+| Path under `data/` | Contents |
+|---|---|
+| `analytics/` | DuckDB analytics database |
+| `exports/` | Parquet exports |
+| `papers/` | Downloaded main papers and supplemental files |
+| `wikipedia_cache/` | Cached Wikipedia HTML and revision markers |
+| `*.json`, `*.jsonl` | Catalog scope, CID and PubChem caches, Wikipedia records and titles |
+| `batch_checkpoint.json` | Batch resume state |
 
 Downloaded papers, publisher PDFs and third-party datasets keep their original licences. Do not commit them to this repository.
+
+## Limitations
+
+- Wikipedia is pooled tertiary data and can contain duplicates or errors. Gap export suppresses rows covered by primary measurements and deduplicates within the pooled tier, but Wikipedia is not independent evidence.
+- Primary deduplication uses normalized DOI or PMID values. Records without either identifier fall back to the source and record identifier, so cross-aggregator duplicates can remain for those records.
+- Live ingestion and extraction depend on external services. LLM table labelling needs an OpenAI-compatible endpoint.
+- Camelot and gmft are optional extras with large dependencies. The default install uses pdfplumber for PDF tables and openpyxl for XLSX files.
+- PostgreSQL integration tests require a disposable database. Without `MNEME_TEST_PG_DSN`, those tests are skipped.
 
 ## Contributing
 
@@ -126,4 +142,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. It covers
 
 ## License
 
-No license has been selected for MNEME yet. Choose and add one before publishing the repository or accepting external contributions.
+No license has been selected for MNEME yet. Choose and add one before distributing the project or accepting external contributions.

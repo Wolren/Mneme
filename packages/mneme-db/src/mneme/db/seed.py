@@ -176,7 +176,7 @@ def seed_validation_rules(conn, gpcr_coupling):
         ("Enzyme", "MAOA", "Ki", 0.0001, 100000, 0.1, 10000),
         ("Enzyme", "MAOB", "Ki", 0.0001, 100000, 0.1, 10000),
         ("Sigma receptor", "SIGMAR1", "Ki", 0.001, 100000, 0.1, 10000),
-        # Functional assays (EC50) — typically 1-100x Ki
+        # Functional assays (EC50) - typically 1-100x Ki
         ("5-HT receptor", "HTR2A", "EC50", 0.001, 100000, 0.01, 10000),
         ("5-HT receptor", "HTR1A", "EC50", 0.001, 100000, 0.01, 10000),
         ("Dopamine receptor", "DRD2", "EC50", 0.001, 100000, 0.01, 10000),

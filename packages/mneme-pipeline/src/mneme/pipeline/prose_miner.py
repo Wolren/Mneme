@@ -142,7 +142,7 @@ def extract_from_text(full_text):
                 "action_type_original": None,
                 "pathway_original": None,
                 "species_original": "human",
-                "footnote": "inactive boundary — exact value not reported",
+                "footnote": "inactive boundary - exact value not reported",
                 "activity_properties": {},
                 "raw_llm_response": None,
                 "llm_model": None,

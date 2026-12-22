@@ -84,13 +84,13 @@ def sanitize(cell_text):
     """Sanitize a raw table cell value into structured components.
 
     Returns a dict:
-        value: float or None — the numeric value (midpoint for ranges)
-        relation: str or None — ">", "<", "=", "~", None
-        unit: str or None — extracted unit if embedded
-        note: str — human-readable note about the value
-        metric_hint: str or None — suggested metric type from pKi/log format
-        is_missing: bool — True if cell indicates no data
-        components: dict — parsed sub-components (range min/max, sem, etc.)
+        value: float or None - the numeric value (midpoint for ranges)
+        relation: str or None - ">", "<", "=", "~", None
+        unit: str or None - extracted unit if embedded
+        note: str - human-readable note about the value
+        metric_hint: str or None - suggested metric type from pKi/log format
+        is_missing: bool - True if cell indicates no data
+        components: dict - parsed sub-components (range min/max, sem, etc.)
     """
     result = {
         "value": None,
@@ -150,7 +150,7 @@ def sanitize(cell_text):
             continue
 
         if kind == "range_sem":
-            # "1.2-3.4 ± 0.2" — use midpoint of range
+            # "1.2-3.4 ± 0.2" - use midpoint of range
             low = float(m.group(1))
             high = float(m.group(2))
             sem = float(m.group(3))
@@ -306,7 +306,7 @@ _LOG_METRICS = {
     "PKB": "Kb",
     "PD2": "EC50",
     "PCHEMBL": "Ki",
-    # Log format — store normalized variants
+    # Log format - store normalized variants
     "LOGKI": "Ki",
     "LOGIC50": "IC50",
     "LOGEC50": "EC50",
@@ -406,7 +406,7 @@ def convert_pvalue_to_nm(p_val):
         v = float(p_val)
     except (ValueError, TypeError):
         return None
-    # Clamp negative p-values — these indicate non-binders
+    # Clamp negative p-values - these indicate non-binders
     if v < 0:
         return 1e9  # > 1M = > 1e9 nM, effectively inactive
     return 10 ** (9 - v)
@@ -479,7 +479,7 @@ def convert_to_nm(value, unit, metric_type=None):
         # For percentages with no unit but metric suggests it
         if metric_key in ("%INHIBITION", "INHIBITION"):
             return round(val, 4), True, None, flags
-        # Unknown — pass through with warning
+        # Unknown - pass through with warning
         return round(val, 4), True, None, ["unknown_unit_passthrough"]
 
     # Molar unit conversion
@@ -489,7 +489,7 @@ def convert_to_nm(value, unit, metric_type=None):
         flags = _validate_magnitude(nm, metric_type or "Ki")
         return round(nm, 4), True, None, flags
 
-    # "nM eq" — already in nM (ChEMBL standard)
+    # "nM eq" - already in nM (ChEMBL standard)
     if "eq" in unit_norm.lower() and "nM" in unit_norm:
         flags = _validate_magnitude(val, metric_type or "Ki")
         return round(val, 4), True, None, flags
@@ -503,11 +503,11 @@ def convert_to_nm(value, unit, metric_type=None):
                 flags.append("emax_negative_suspect")
         return round(val, 4), True, None, flags
 
-    # Weight/volume — can't convert to nM without MW
+    # Weight/volume - can't convert to nM without MW
     if "/ml" in unit_norm.lower() or "/mL" in unit_norm:
         return round(val, 4), True, None, ["weight_per_volume_no_mw"]
 
-    # Unknown unit — pass through
+    # Unknown unit - pass through
     return round(val, 4), True, None, [f"unknown_unit: {unit_norm}"]
 
 
@@ -562,7 +562,7 @@ def validate_value(value_nm, metric_type="Ki", target_info=None):
                 flags.append("above_150pct_suspect")
         return len(flags) == 0, flags
 
-    # Affinity metrics — magnitude check
+    # Affinity metrics - magnitude check
     phys_flags = _validate_magnitude(value_nm, metric_type)
     flags.extend(phys_flags)
 

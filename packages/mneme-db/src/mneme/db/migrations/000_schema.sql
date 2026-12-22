@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS measurements (
     species         TEXT NOT NULL DEFAULT 'human',
     tissue          TEXT,
 
-    -- Source (NOT NULL — every measurement anchored to a publication)
+    -- Source (NOT NULL - every measurement anchored to a publication)
     source          TEXT NOT NULL,          -- DOI, PMID, 'PDSP', 'IUPHAR', 'BindingDB', 'ChEMBL'
     source_priority INTEGER NOT NULL DEFAULT 5,  -- lower = more authoritative
     pmid            TEXT NOT NULL DEFAULT '',     -- PubMed ID (empty if not applicable)

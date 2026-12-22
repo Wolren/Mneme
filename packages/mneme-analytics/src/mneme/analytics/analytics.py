@@ -1,7 +1,7 @@
 """
 MNEME - DuckDB analytics layer.
 Creates a DuckDB database with materialized views over the PostgreSQL source.
-This is the read-only analytics endpoint — aggregations, cross-source comparisons,
+This is the read-only analytics endpoint - aggregations, cross-source comparisons,
 and the full affinity matrix.
 """
 

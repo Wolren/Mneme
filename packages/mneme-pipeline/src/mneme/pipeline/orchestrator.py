@@ -69,7 +69,7 @@ def _infer_method_type(metric_type, pathway=None):
     if mt in ("ki", "kd", "ka", "pki", "pkd"):
         return "binding", flags
 
-    # IC50 is ambiguous — could be binding or functional
+    # IC50 is ambiguous - could be binding or functional
     if mt in ("ic50", "pic50"):
         if pathway and pathway.lower() in (
             "gi/o",
@@ -81,7 +81,7 @@ def _infer_method_type(metric_type, pathway=None):
             "beta-arrestin2",
         ):
             return "functional", flags
-        # Ambiguous — flag for review
+        # Ambiguous - flag for review
         flags.append("ambiguous_IC50_could_be_binding_or_functional")
         return None, flags  # None = ambiguous, needs human review
 
@@ -319,7 +319,7 @@ def run_pipeline(doi=None, pmid=None, file_path=None, dry_run=False, llm_endpoin
 
                 all_extractions.append(ext_item)
 
-    # 3b. Prose mining — extract affinity values from body text
+    # 3b. Prose mining - extract affinity values from body text
     print("\n  Mining body text for affinity statements...")
     pdf_text_path = None
     for fp, ft, fr in acquired_files:
@@ -370,7 +370,7 @@ def run_pipeline(doi=None, pmid=None, file_path=None, dry_run=False, llm_endpoin
     print(f"\n  Total extractions (tables + prose): {len(all_extractions)}")
 
     if dry_run:
-        print("\n  [DRY RUN — no DB writes]")
+        print("\n  [DRY RUN - no DB writes]")
         print("  First 3 extractions:")
         for ext in all_extractions[:3]:
             print(

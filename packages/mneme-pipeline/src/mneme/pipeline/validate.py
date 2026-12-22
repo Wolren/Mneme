@@ -115,7 +115,7 @@ def process_extractions(paper_id, extractions):
         metric_type = ext.get("metric_type", "Ki")
         pathway = ext.get("pathway_original")  # may be None (binding assays)
 
-        # Look up validation rule — try pathway-specific first, then generic
+        # Look up validation rule - try pathway-specific first, then generic
         target_info = (
             rules.get((target_id, metric_type, pathway)) if (target_id, metric_type, pathway) in rules else None
         )
