@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mneme-db"
+version = "0.1.0"
+description = "PostgreSQL schema, migrations, seed data and repositories for MNEME"
+requires-python = ">=3.11"
+dependencies = [
+    "psycopg2-binary==2.9.13",
+]
+
+[project.scripts]
+mneme-db-migrate = "mneme.db.migrate:migrate"
+mneme-db-seed = "mneme.db.seed:seed"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mneme"]

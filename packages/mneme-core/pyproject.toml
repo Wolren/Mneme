@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mneme-core"
+version = "0.1.0"
+description = "Normalisation, chemistry and target dictionaries shared by MNEME packages"
+requires-python = ">=3.11"
+dependencies = [
+    "rapidfuzz==4.0.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mneme"]

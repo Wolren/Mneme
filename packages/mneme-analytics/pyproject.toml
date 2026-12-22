@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mneme-analytics"
+version = "0.1.0"
+description = "DuckDB views, audits and exports for MNEME"
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb==2.0.1",
+    "mneme-core==0.1.0",
+    "mneme-db==0.1.0",
+]
+
+[project.scripts]
+mneme-analytics = "mneme.analytics.analytics:setup_analytics"
+mneme-audit = "mneme.analytics.audit:main"
+mneme-export-journal = "mneme.analytics.export_journal:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mneme"]

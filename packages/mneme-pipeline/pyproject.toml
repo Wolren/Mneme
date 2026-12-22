@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mneme-pipeline"
+version = "0.1.0"
+description = "Literature extraction, entity resolution and validation for MNEME"
+requires-python = ">=3.11"
+dependencies = [
+    "mneme-core==0.1.0",
+    "mneme-db==0.1.0",
+    "openpyxl==3.1.5",
+    "pdfplumber==0.11.11",
+    "requests==2.34.2",
+]
+
+[project.optional-dependencies]
+tables = [
+    "camelot-py==2.3.0",
+    "gmft==0.4.4",
+]
+
+[project.scripts]
+mneme-extract = "mneme.pipeline.orchestrator:main"
+mneme-batch = "mneme.pipeline.batch:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mneme"]
