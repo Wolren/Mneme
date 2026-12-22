@@ -50,6 +50,7 @@ class MetricSpec:
     min_value: float | None = None
     max_value: float | None = None
     log_scale: bool = False
+    log10_molar: bool = False
 
     def convert(self, value: float | None, unit: str | None) -> tuple[float | None, str | None, list[str]]:
         flags: list[str] = []
@@ -57,11 +58,38 @@ class MetricSpec:
             return None, None, ["missing_value"]
         if self.log_scale:
             key = normalize_unit(unit)
-            if key not in (None, normalize_unit(self.name), "log"):
-                flags.append(f"unit_not_allowed_for_log_metric:{key}")
-            if value <= 0 or value > 14:
-                flags.append("pvalue_out_of_range")
-            converted = 10 ** (9 - value) if 0 < value <= 14 else None
+            if self.log10_molar:
+                molar_units = {
+                    None,
+                    "log",
+                    "log(m)",
+                    "logm",
+                    "log10(m)",
+                    "log10m",
+                    "log(molar)",
+                    "log10(molar)",
+                    "log(mol/l)",
+                    "log10(mol/l)",
+                    "m",
+                }
+                nano_units = {"log(nm)", "lognm", "log10(nm)", "log10nm"}
+                if key in molar_units:
+                    converted = 10 ** (value + 9) if -18 <= value <= 3 else None
+                    if converted is None:
+                        flags.append("logvalue_out_of_range")
+                elif key in nano_units:
+                    converted = 10**value if -15 <= value <= 6 else None
+                    if converted is None:
+                        flags.append("logvalue_out_of_range")
+                else:
+                    flags.append(f"unit_not_allowed_for_log_metric:{key}")
+                    converted = None
+            else:
+                if key not in (None, normalize_unit(self.name), "log"):
+                    flags.append(f"unit_not_allowed_for_log_metric:{key}")
+                if value <= 0 or value > 14:
+                    flags.append("pvalue_out_of_range")
+                converted = 10 ** (9 - value) if 0 < value <= 14 else None
         else:
             key = normalize_unit(unit)
             if key is None:
@@ -126,6 +154,10 @@ def _receptor_profile() -> StudyProfile:
         "pKd": MetricSpec("pKd", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True),
         "pIC50": MetricSpec("pIC50", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True),
         "pEC50": MetricSpec("pEC50", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True),
+        "Log Ki": MetricSpec("Log Ki", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True, log10_molar=True),
+        "Log Kd": MetricSpec("Log Kd", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True, log10_molar=True),
+        "Log IC50": MetricSpec("Log IC50", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True, log10_molar=True),
+        "Log EC50": MetricSpec("Log EC50", "concentration", "nM", {}, 1e-4, 1e7, log_scale=True, log10_molar=True),
         "Emax": MetricSpec("Emax", "percent", "%", {"%": 1.0}, 0.0, 300.0),
     }
     aliases = {
@@ -137,6 +169,10 @@ def _receptor_profile() -> StudyProfile:
         "pkd": "pKd",
         "pic50": "pIC50",
         "pec50": "pEC50",
+        "logki": "Log Ki",
+        "logkd": "Log Kd",
+        "logic50": "Log IC50",
+        "logec50": "Log EC50",
         "emax": "Emax",
         "efficacy": "Emax",
     }

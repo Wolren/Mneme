@@ -15,6 +15,7 @@ import re
 _INACTIVE_PATTERNS = re.compile(
     r"^(nd|n\.?d\.?|nt|n\.?t\.?|na|n/?a|n\.?a\.?|not\s*determined"
     r"|not\s*tested|not\s*active|inactive"
+    r"|no\s*binding|not\s*bound|no\s*affinity"
     r"|--?|—|−|×|\.\.\.|tbd|pending)$",
     re.IGNORECASE,
 )
@@ -27,6 +28,8 @@ _TEXTUAL_ACTIVITY = re.compile(
     r"|nt\b|not\s*tested|not\s*determined)$",
     re.IGNORECASE,
 )
+
+_NO_BINDING = re.compile(r"^(?:no\s*bind(?:ing)?|not\s*bound|no\s*affinity)\b", re.IGNORECASE)
 
 # Footnote markers: trailing (a), [a], ^a, a, *, †, ‡
 _FOOTNOTE_REGEX = re.compile(
@@ -56,19 +59,19 @@ _LOG_PREFIX = re.compile(r"^log(10)?\s+([A-Za-z0-9]+)\s*[=:]?\s*(-?[\d.]+)", re.
 # Numeric patterns in match order: the first match wins.
 _NUMERIC_PATTERNS = [
     # 1. Range with ± and unit: "1.2-3.4 ± 0.2 nM" or "1.2 ± 0.3 nM"
-    (re.compile(r"([\d.]+)\s*[–\-]\s*([\d.]+)\s*(?:[±±±±]|\(?\+/?-|plus/minus)\s*([\d.]+)"), "range_sem"),
+    (re.compile(r"(-?[\d.]+)\s*[–\-]\s*(-?[\d.]+)\s*(?:[±±±±]|\(?\+/?-|plus/minus)\s*([\d.]+)"), "range_sem"),
     # 2. Range: "1.2-3.4", "1.2 to 3.4"
-    (re.compile(r"([\d.]+)\s*[–\-to]+\s*([\d.]+)"), "range"),
+    (re.compile(r"(-?[\d.]+)\s*(?:[–\-]|to)\s*(-?[\d.]+)"), "range"),
     # 3. ± notation: "1.2 ± 0.3", "1.2 +/- 0.3", "1.2 (±0.3)"
-    (re.compile(r"([\d.]+)\s*(?:[±±±±]|\(?\+/?-|plus/minus)\s*\(?([\d.]+)\)?"), "sem"),
+    (re.compile(r"(-?[\d.]+)\s*(?:[±±±±]|\(?\+/?-|plus/minus)\s*\(?([\d.]+)\)?"), "sem"),
     # 4. Simple inequality with optional digits ">10000"
-    (re.compile(r"([><=~])\s*([\d.]+(?:[eE][+-]?\d+)?)"), "inequality"),
+    (re.compile(r"([><=~])\s*(-?[\d.]+(?:[eE][+-]?\d+)?)"), "inequality"),
     # 5. Approximate: "~1.2", "ca. 1.2", "approx. 1.2"
     (re.compile(r"(?:~|ca\.?\s*|approx\.?\s*|circa\.?\s*)([\d.]+)"), "approximate"),
     # 6. Pure numeric: "1.2", "0.05", "10000"
-    (re.compile(r"^([\d.]+(?:[eE][+-]?\d+)?)$"), "numeric"),
+    (re.compile(r"^([+-]?[\d.]+(?:[eE][+-]?\d+)?)$"), "numeric"),
     # 7. Negative numeric: "-1.2" (minus sign)
-    (re.compile(r"^−?\s*([\d.]+(?:[eE][+-]?\d+)?)$"), "numeric"),
+    (re.compile(r"^-?\s*([\d.]+(?:[eE][+-]?\d+)?)$"), "numeric"),
     # 8. Parenthetical: "(1.2)", "[1.2]"
     (re.compile(r"^[\(\[][\s]*([\d.]+(?:[eE][+-]?\d+)?)[\s]*[\)\]]$"), "numeric"),
     # 9. Percentage first: "85%", "95.3%", ">95%"
@@ -112,16 +115,25 @@ def sanitize(cell_text):
         return result
 
     # Check for missing/NA indicators
-    if _INACTIVE_PATTERNS.match(text):
+    if _INACTIVE_PATTERNS.match(text) or _NO_BINDING.match(text):
         result["is_missing"] = True
         result["note"] = text
         return result
 
     # Check for footnote markers and strip them
     text_clean = _FOOTNOTE_REGEX.sub("", text).strip()
+    text_clean = text_clean.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-")
+    text_clean = re.sub(r"^-{2,}", "-", text_clean)
     footnote = text != text_clean
     if footnote:
         result["note"] = f"footnote in original: {text}"
+
+    text_clean = re.sub(
+        r"^(?:(?:log(?:10)?\s*)?(?:(?:IC|EC)\s*50|K\s*[id])|pK\s*[id]|p?IC\s*50|p?EC\s*50)\s*(?=[<>~=+\-]?\s*-?\d)",
+        "",
+        text_clean,
+        flags=re.IGNORECASE,
+    ).strip()
 
     # Extract unit embedded in value string: "1.2 nM", "12.3 ± 1.2 µM"
     unit_match = _EMBEDDED_UNIT.search(text_clean)

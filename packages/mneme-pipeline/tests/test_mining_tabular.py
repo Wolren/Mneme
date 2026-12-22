@@ -152,3 +152,32 @@ def test_unsupported_metric_is_flagged(tmp_path):
     assert observation.metric == "Potency"
     assert observation.value_canonical is None
     assert "unsupported_metric:Potency" in observation.validation_flags
+
+
+def test_log_molar_metrics_convert_to_nm(tmp_path):
+    csv_path = tmp_path / "logs.csv"
+    csv_path.write_text(
+        "compound,target,metric,value,unit\n"
+        "Compound A,\u03b12A,Log KD,\u22128.76 \u00b1 0.05,log(M)\n"
+        "Compound A,\u03b12A,Log IC50,Log IC 50 > \u22124,log(M)\n"
+        "Compound A,\u03b12A,Log KD,No binding,log(M)\n",
+        encoding="utf-8",
+    )
+    mapping = tmp_path / "mapping.json"
+    mapping.write_text(
+        '{"profile":"receptor_affinity","columns":{"substance_name":"compound","target_name":"target",'
+        '"metric":"metric","value_raw":"value","unit":"unit"}}',
+        encoding="utf-8",
+    )
+    result = mine_tabular(csv_path, mapping)
+    assert len(result.observations) == 2
+    assert len(result.skipped) == 1
+    log_kd = result.observations[0]
+    assert log_kd.metric == "Log Kd"
+    assert log_kd.value_canonical == pytest.approx(10**0.24)
+    assert log_kd.variance == pytest.approx(0.05)
+    assert log_kd.canonical_unit == "nM"
+    log_ic50 = result.observations[1]
+    assert log_ic50.metric == "Log IC50"
+    assert log_ic50.value_canonical == pytest.approx(100_000.0)
+    assert log_ic50.relation == ">"

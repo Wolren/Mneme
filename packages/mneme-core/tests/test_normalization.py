@@ -56,3 +56,21 @@ def test_compute_pki(nm, expected_pki):
 def test_pki_round_trip(pki):
     nm = convert_pvalue_to_nm(pki)
     assert compute_pki(nm) == pytest.approx(pki, abs=0.01)
+
+
+def test_sanitize_signed_log_values_and_variance():
+    parsed = sanitize("\u22128.76 \u00b1 0.05")
+    assert parsed["value"] == pytest.approx(-8.76)
+    assert parsed["components"]["sem"] == pytest.approx(0.05)
+    doubled = sanitize("\u2212\u22128.35 \u00b1 0.06")
+    assert doubled["value"] == pytest.approx(-8.35)
+    assert doubled["components"]["sem"] == pytest.approx(0.06)
+    assert sanitize("\u22129.2 to \u22128.8")["value"] == pytest.approx(-9.0)
+
+
+def test_sanitize_log_metric_prefix_and_censoring():
+    parsed = sanitize("Log IC 50 > \u22124")
+    assert parsed["value"] == pytest.approx(-4.0)
+    assert parsed["relation"] == ">"
+    assert sanitize("No binding to \u22124")["is_missing"] is True
+    assert sanitize("No bind to 1mM")["is_missing"] is True

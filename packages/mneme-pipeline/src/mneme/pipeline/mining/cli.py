@@ -9,14 +9,20 @@ from pathlib import Path
 
 from mneme.core.paths import data_dir
 
+from .acquisition import acquire_studies, summarize_directory
+from .acquisition import load_studies as load_study_list
 from .export import export_snapshot
 from .harness import DEFAULT_HARNESS_MODEL, apply_verdicts_file
+from .paper_tables import harvest_all_tables
+from .paper_tasks import build_paper_tasks
+from .paper_work import run_paper_jobs
 from .pdf_tables import mine_pdf_tables
 from .persist import persist_dataset
 from .profiles import list_profiles
 from .tabular import mine_tabular
 from .verifier import VerificationError
 from .wikipedia_studies import harvest_wikipedia_studies, load_studies, write_studies
+from .zotero_index import build_zotero_pdf_index
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -45,6 +51,37 @@ def build_parser() -> argparse.ArgumentParser:
     wiki.add_argument("--max-pages", type=int)
     wiki.add_argument("--replace", action="store_true", help="Rebuild the list instead of merging")
     wiki.add_argument("--summary", help="Optional path for a JSON summary")
+    acquire = subparsers.add_parser("acquire", help="Download papers, full text and supplements for studies")
+    acquire.add_argument("--studies", default=str(data_dir() / "studies.jsonl"))
+    acquire.add_argument("--out", default=str(data_dir() / "studies"))
+    acquire.add_argument("--zotero-db", help="Read-only Zotero SQLite snapshot for local PDF matching")
+    acquire.add_argument("--zotero-base", default=str(Path.home() / "Zotero Library"))
+    acquire.add_argument("--zotero-storage", default=str(Path.home() / "Zotero System" / "storage"))
+    acquire.add_argument("--local-dir", action="append", default=None)
+    acquire.add_argument("--workers", type=int, default=6)
+    acquire.add_argument("--limit", type=int)
+    acquire.add_argument("--offset", type=int, default=0)
+    acquire.add_argument("--retry", action="store_true")
+    acquire.add_argument("--summary", help="Optional path for a JSON summary")
+    tables = subparsers.add_parser("tables", help="Extract paper tables from acquired XML and PDF files")
+    tables.add_argument("--studies-dir", default=str(data_dir() / "studies"))
+    tables.add_argument("--index", default=str(data_dir() / "paper_tables_index.jsonl"))
+    tables.add_argument("--summary")
+    tasks = subparsers.add_parser("paper-tasks", help="Build subagent work packets from extracted paper tables")
+    tasks.add_argument("--index", default=str(data_dir() / "paper_tables_index.jsonl"))
+    tasks.add_argument("--out-dir", default=str(data_dir() / "paper_tasks"))
+    tasks.add_argument("--batch-size", type=int, default=4)
+    tasks.add_argument("--max-tables-per-study", type=int, default=20)
+    tasks.add_argument("--max-studies", type=int)
+    tasks.add_argument("--skip-done", action="store_true", help="Skip studies that already have mapping jobs")
+    tasks.add_argument("--summary")
+    run_jobs = subparsers.add_parser("run-jobs", help="Mine paper-table mapping jobs into dataset snapshots")
+    run_jobs.add_argument("--work-dir", default=str(data_dir() / "paper_work"))
+    run_jobs.add_argument("--datasets-dir", default=str(data_dir() / "datasets"))
+    run_jobs.add_argument("--studies-dir", default=str(data_dir() / "studies"))
+    run_jobs.add_argument("--verdicts-dir")
+    run_jobs.add_argument("--persist", action="store_true")
+    run_jobs.add_argument("--limit", type=int)
     return parser
 
 
@@ -117,6 +154,67 @@ def main(argv=None) -> int:
         write_studies(args.out, studies)
         if args.summary:
             Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0
+    if args.command == "acquire":
+        studies = load_study_list(args.studies)
+        zotero_index = None
+        if args.zotero_db:
+            zotero_index = build_zotero_pdf_index(args.zotero_db, args.zotero_base, args.zotero_storage)
+        local_dirs = [Path(path) for path in (args.local_dir or [str(data_dir() / "papers" / "main")])]
+
+        def progress(done: int, total: int, manifest: dict) -> None:
+            print(
+                f"  {done}/{total} {manifest.get('study_id')} {manifest.get('status')} "
+                f"pdf={manifest.get('has_pdf')} xml={manifest.get('has_xml')}",
+                file=sys.stderr,
+            )
+
+        acquire_studies(
+            studies,
+            args.out,
+            zotero_index=zotero_index,
+            local_dirs=local_dirs,
+            workers=args.workers,
+            retry=args.retry,
+            limit=args.limit,
+            offset=args.offset,
+            progress=progress,
+        )
+        summary = summarize_directory(args.out)
+        if args.summary:
+            Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0
+    if args.command == "tables":
+        summary = harvest_all_tables(args.studies_dir, args.index)
+        if args.summary:
+            Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0
+    if args.command == "paper-tasks":
+        summary = build_paper_tasks(
+            args.index,
+            args.out_dir,
+            batch_size=args.batch_size,
+            max_tables_per_study=args.max_tables_per_study,
+            max_studies=args.max_studies,
+            skip_existing_work=args.skip_done,
+        )
+        if args.summary:
+            Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0
+    if args.command == "run-jobs":
+        summary = run_paper_jobs(
+            args.work_dir,
+            args.datasets_dir,
+            args.studies_dir,
+            verdicts_dir=args.verdicts_dir,
+            persist=args.persist,
+            limit=args.limit,
+        )
         print(json.dumps(summary, indent=2, sort_keys=True))
         return 0
     if args.command == "mine":
