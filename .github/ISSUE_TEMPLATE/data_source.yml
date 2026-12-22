@@ -1,0 +1,29 @@
+name: Data source proposal
+description: Suggest a public pharmacology dataset for ingestion.
+labels: ["data-source"]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Dataset name and URL
+    validations:
+      required: true
+  - type: textarea
+    id: contents
+    attributes:
+      label: Contents and format
+      description: What measurements does it contain, and how is it distributed?
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: Licence and access terms
+      description: Link to the licence or terms that allow reuse.
+    validations:
+      required: true
+  - type: textarea
+    id: mapping
+    attributes:
+      label: Mapping notes
+      description: Identifiers, units, species, metrics and known overlap with existing sources.

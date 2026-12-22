@@ -1,0 +1,30 @@
+name: Feature request
+description: Propose a new capability or workflow improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what blocks you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Which package should own it, and what would a useful result look like?
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - mneme-core
+        - mneme-db
+        - mneme-ingest
+        - mneme-pipeline
+        - mneme-analytics
+        - Repository tooling or documentation
+        - Not sure yet

@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a reproducible problem in a package or command.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include passwords, API keys, private papers or other sensitive data.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Include the command, input shape and full error message.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: A small fixture or minimal example is ideal.
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Affected package
+      placeholder: mneme-core, mneme-db, mneme-ingest, mneme-pipeline or mneme-analytics
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Python version and uv version.
