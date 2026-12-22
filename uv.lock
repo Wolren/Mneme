@@ -1701,6 +1701,7 @@ name = "mneme-pipeline"
 version = "0.1.0"
 source = { editable = "packages/mneme-pipeline" }
 dependencies = [
+    { name = "duckdb" },
     { name = "mneme-core" },
     { name = "mneme-db" },
     { name = "openpyxl" },
@@ -1717,6 +1718,7 @@ tables = [
 [package.metadata]
 requires-dist = [
     { name = "camelot-py", marker = "extra == 'tables'", specifier = "==2.3.0" },
+    { name = "duckdb", specifier = "==2.0.1" },
     { name = "gmft", marker = "extra == 'tables'", specifier = "==0.4.4" },
     { name = "mneme-core", editable = "packages/mneme-core" },
     { name = "mneme-db", editable = "packages/mneme-db" },
