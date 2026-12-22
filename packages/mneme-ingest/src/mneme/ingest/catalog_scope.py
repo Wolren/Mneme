@@ -92,9 +92,18 @@ def catalog_rows(path: str) -> list[tuple[str, int | None, str]]:
         connection.close()
 
 
+def catalog_aliases(path: str) -> list[str]:
+    connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        return sorted({alias.strip() for (alias,) in connection.execute("SELECT alias FROM substance_alias") if alias and alias.strip()})
+    finally:
+        connection.close()
+
+
 def build(catalog: str, cache_path: str | None = None) -> dict:
     cache_path = cache_path or default_cache_path()
     rows = catalog_rows(catalog)
+    aliases = catalog_aliases(catalog)
     cids = sorted({cid for _, cid, _ in rows if cid is not None})
     cache = load_cache(cache_path)
     missing = [cid for cid in cids if cache.get(cid) is None]
@@ -112,6 +121,7 @@ def build(catalog: str, cache_path: str | None = None) -> dict:
         "cids": cids,
         "inchikeys": inchikeys,
         "names": sorted({name for _, _, name in rows if name}),
+        "aliases": aliases,
         "cid_to_inchikey": {str(cid): cache[cid] for cid in cids if cache.get(cid)},
         "unresolved_cids": [cid for cid in cids if not cache.get(cid)],
     }

@@ -10,6 +10,8 @@ import os
 import sys
 import tempfile
 
+from mneme.core.paths import data_dir
+
 # The writer runs under a sandbox that forbids writes inside the project tree.
 DUMPS_DIR = os.environ.get("MNEME_DUMPS") or os.path.join(tempfile.gettempdir(), "mneme-dumps")
 
@@ -17,6 +19,11 @@ DUMPS_DIR = os.environ.get("MNEME_DUMPS") or os.path.join(tempfile.gettempdir(),
 def adapter_for(source: str, scope: dict | None = None, path: str | None = None):
     keys = set(scope["inchikeys"]) if scope else None
     cids = set(scope["cids"]) if scope else None
+    names = (
+        {n.strip().lower() for n in (scope.get("names", []) + scope.get("aliases", [])) if n and n.strip()}
+        if scope
+        else None
+    )
     if source == "bindingdb":
         from mneme.ingest.adapters.bindingdb import BindingDBAdapter
 
@@ -43,9 +50,7 @@ def adapter_for(source: str, scope: dict | None = None, path: str | None = None)
     if source == "wikipedia":
         from mneme.ingest.adapters.wikipedia import WikipediaAdapter
 
-        names = {n.strip().lower() for n in (scope or {}).get("names", [])} if scope else None
         return WikipediaAdapter(cid_allow=cids, name_allow=names)
-    names = {n.strip().lower() for n in (scope or {}).get("names", [])} if scope else None
     if source == "pdsp":
         from mneme.ingest.adapters.pdsp import PdspAdapter
 
@@ -69,7 +74,7 @@ def adapter_for(source: str, scope: dict | None = None, path: str | None = None)
     if source == "pubchem_assay":
         from mneme.ingest.pubchem_assay import PubChemAssayAdapter
 
-        return PubChemAssayAdapter()
+        return PubChemAssayAdapter(cid_allow=cids)
     raise SystemExit(
         f"no adapter for source {source!r}; available: bindingdb, psychedelia, glass2, chembl, "
         "gtopdb, wikipedia, pdsp, bsa, drugcentral, papyrus, multitargetdb, pubchem_assay"
@@ -113,13 +118,25 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="parse only, write nothing")
     args = parser.parse_args(argv)
 
+    scope_path = args.scope
+    if not scope_path:
+        candidate = data_dir() / "catalog_scope.json"
+        if candidate.exists():
+            scope_path = str(candidate)
+    if not scope_path or not os.path.exists(scope_path):
+        print("catalog scope not found; run mneme-catalog-scope --catalog path/to/substances.sqlite", file=sys.stderr)
+        return 2
+
     scope = None
-    if args.scope:
+    if scope_path:
         import json
 
-        with open(args.scope, encoding="utf-8") as handle:
+        with open(scope_path, encoding="utf-8") as handle:
             scope = json.load(handle)
-        print(f"  scope: {len(scope['cids'])} cids, {len(scope['inchikeys'])} inchikeys")
+        print(
+            f"  scope: {len(scope['cids'])} cids, {len(scope['inchikeys'])} inchikeys, "
+            f"{len(scope.get('names', [])) + len(scope.get('aliases', []))} names"
+        )
 
     path = args.path
     if not path and args.url:

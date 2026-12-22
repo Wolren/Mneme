@@ -6,11 +6,14 @@ import argparse
 import csv
 import io
 import json
+import os
+import sys
 import time
 
 import requests
 
 from mneme.core.http import user_agent
+from mneme.core.paths import data_dir
 from mneme.core.provenance import normalize_pmid
 
 from .adapters._common import normalise_species
@@ -146,11 +149,19 @@ class PubChemAssayAdapter(SourceAdapter):
     version = "live"
     path_hint = "pubchem_assay.jsonl"
 
+    def __init__(self, cid_allow: set[int] | None = None):
+        super().__init__()
+        self.cid_allow = cid_allow
+
     def records(self, path: str):
         with open(path, encoding="utf-8") as handle:
             for line in handle:
                 if line.strip():
-                    yield json.loads(line)
+                    record = json.loads(line)
+                    if self.cid_allow is not None and record.get("cid") not in self.cid_allow:
+                        self.skip("not_in_catalog")
+                        continue
+                    yield record
 
 
 def main(argv=None) -> int:
@@ -163,7 +174,19 @@ def main(argv=None) -> int:
     parser.add_argument("--aid", type=int, action="append", dest="aids", help="explicit assay id, repeatable")
     parser.add_argument("--out", required=True)
     parser.add_argument("--delay", type=float, default=0.35)
+    parser.add_argument("--scope", help="catalog_scope.json; defaults to data/catalog_scope.json")
     args = parser.parse_args(argv)
+
+    scope_path = args.scope
+    if not scope_path:
+        candidate = data_dir() / "catalog_scope.json"
+        if candidate.exists():
+            scope_path = str(candidate)
+    if not scope_path or not os.path.exists(scope_path):
+        print("catalog scope not found; run mneme-catalog-scope first", file=sys.stderr)
+        return 2
+    with open(scope_path, encoding="utf-8") as scope_handle:
+        cid_allow = set(json.load(scope_handle).get("cids", []))
 
     client = PubChemAssayClient(delay=args.delay)
     count = 0
@@ -176,6 +199,8 @@ def main(argv=None) -> int:
             max_aids=args.max_aids,
             aids=args.aids,
         ):
+            if record.get("cid") not in cid_allow:
+                continue
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             count += 1
     print(f"wrote {count} records to {args.out}")

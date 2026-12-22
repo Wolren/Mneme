@@ -46,6 +46,8 @@ Keep species separate in canonical comparisons. Preserve censored values as rela
 
 The primary and pooled split is a hard rule. Wikipedia, DrugCentral, Papyrus and MultiTargetDB are pooled summaries. Pooled data must never enter canonical affinity views, conflict counts, source counts or representative selection for primary data.
 
+The Journal catalog is the compound scope. `mneme-ingest` loads `data/catalog_scope.json` by default and refuses to run without a scope. New adapters must filter on catalog CIDs, InChIKeys or names and aliases. Use `mneme-trim-scope` to remove existing out-of-scope measurements.
+
 Adapters for direct or curated databases stay in the primary tier. Add any tertiary summary source to `POOLED_SOURCES` in `mneme-ingest/src/mneme/ingest/base.py`, set its `evidence_tier` in the adapter and give it an explicit low-authority priority. The writer derives the tier from the source, and the database check constraint keeps Wikipedia rows pooled.
 
 Pooled Wikipedia rows are exported only when no primary measurement exists for the same substance, target, metric and compatible species. Unspecified Wikipedia species matches any primary species. Keep the `evidence_tier = 'primary'` filters in the PostgreSQL and DuckDB views, keep Wikipedia Emax separate, and add a regression test whenever these views or the export queries change.

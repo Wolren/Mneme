@@ -94,6 +94,7 @@ Migrations live in `mneme-db` and run in filename order. `mneme-db-migrate` crea
 - **Pooled measurements** from Wikipedia, DrugCentral, Papyrus and MultiTargetDB are stored with `evidence_tier = 'pooled'`. Raw rows stay available through `v_pooled_observations` for comparison and export. Wikipedia carries priority `99` and a revision `source_url`; exported records include `sourceUrl` when one exists.
 - **Wikipedia gap export** reads `v_wikipedia_unmatched` and `v_wikipedia_unmatched_emax`. A pooled row is eligible only when no primary measurement covers the same substance, target, metric and compatible species. Unspecified Wikipedia species matches any primary species. Wikipedia rows are deduplicated within their own tier, and Wikipedia Emax is aggregated separately.
 - **Required provenance.** Every measurement carries a non-empty `source`, `source_record_id` and `study_key`. If a Wikipedia row has no revision URL, re-ingest it with `mneme-ingest --source wikipedia --path data/wikipedia_records.jsonl --replace`.
+- **Catalog scope.** `mneme-ingest` loads `data/catalog_scope.json` by default and refuses to run without a scope. Only substances in the Journal catalog enter MNEME. `mneme-trim-scope` removes existing measurements outside that scope.
 
 ## Commands
 
@@ -103,6 +104,7 @@ Migrations live in `mneme-db` and run in filename order. `mneme-db-migrate` crea
 | `mneme-db-seed` | Seed targets and validation rules |
 | `mneme-ingest --source bindingdb --path dump.tsv --dry-run` | Parse a source dump without writing to PostgreSQL |
 | `mneme-catalog-scope --catalog substances.sqlite` | Build the compound allow-list used by adapters |
+| `mneme-trim-scope --dry-run` | Count measurements outside the current catalog scope, then remove them without `--dry-run` |
 | `mneme-wikipedia-resolve --catalog substances.sqlite` | Resolve catalog substances to Wikipedia titles |
 | `mneme-wikipedia-mine` | Mine cached Wikipedia pages into JSONL records |
 | `mneme-extract --file paper.pdf --dry-run` | Run table and prose extraction without database writes |

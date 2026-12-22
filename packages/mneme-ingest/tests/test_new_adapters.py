@@ -16,6 +16,7 @@ from mneme.ingest.adapters.pdsp import PdspAdapter
 from mneme.ingest.base import evidence_tier_for
 from mneme.ingest.pubchem_assay import PubChemAssayAdapter, records_from_concise
 from mneme.ingest.run import adapter_for
+from mneme.ingest.trim_scope import allowed_name_slugs, allowed_substance_ids, slugify_name
 
 
 def test_pdsp_fixture(tmp_path):
@@ -268,3 +269,46 @@ def test_pubchem_concise_parsing_deduplicates_sid():
     assert record["value_nm"] == 0.4
     assert record["pmid"] == "12345678"
     assert record["source_record_id"]
+
+
+def test_pubchem_adapter_filters_catalog_cids(tmp_path):
+    path = tmp_path / "pubchem.jsonl"
+    path.write_text(
+        '{"cid": 1, "name": "inside"}\n{"cid": 2, "name": "outside"}\n',
+        encoding="utf-8",
+    )
+    adapter = PubChemAssayAdapter(cid_allow={1})
+    records = list(adapter.records(str(path)))
+    assert [record["cid"] for record in records] == [1]
+    assert dict(adapter.stats) == {"not_in_catalog": 1}
+
+
+def test_catalog_scope_is_passed_to_adapters():
+    scope = {
+        "cids": [5761],
+        "inchikeys": ["VAYOSLLFUXYJDT-RDTXWAMCSA-N"],
+        "names": ["LSD"],
+        "aliases": ["Acid"],
+    }
+    assert adapter_for("pdsp", scope).name_allow == {"lsd", "acid"}
+    assert adapter_for("bsa", scope).cid_allow == {5761}
+    assert adapter_for("drugcentral", scope).name_allow == {"lsd", "acid"}
+    assert adapter_for("papyrus", scope).inchikey_allow == {"VAYOSLLFUXYJDT-RDTXWAMCSA-N"}
+    assert adapter_for("multitargetdb", scope).inchikey_allow == {"VAYOSLLFUXYJDT-RDTXWAMCSA-N"}
+    assert adapter_for("pubchem_assay", scope).cid_allow == {5761}
+
+
+def test_allowed_substance_ids_include_names_and_aliases():
+    scope = {
+        "cids": [5761],
+        "inchikeys": ["VAYOSLLFUXYJDT-RDTXWAMCSA-N"],
+        "names": ["LSD"],
+        "aliases": ["Lysergic acid diethylamide", "acid"],
+    }
+    ids = allowed_substance_ids(scope)
+    assert "cid:5761" in ids
+    assert "ik:VAYOSLLFUXYJDT-RDTXWAMCSA-N" in ids
+    assert "name:lsd" in ids
+    assert "name:lysergic acid diethylamide" in ids
+    assert "lysergic acid diethylamide" in allowed_name_slugs(scope)
+    assert slugify_name("(R)-Ketamine") == "(r) ketamine"
