@@ -63,7 +63,15 @@ uv run --env-file .env mneme-db-migrate
 uv run --env-file .env mneme-db-seed
 ```
 
-The migrations live inside `mneme-db` and run in filename order. `000_schema.sql` creates the base schema. The numbered migrations `001` through `008` add variant tracking, provenance, canonical views, censored-value handling and Emax support.
+The migrations live inside `mneme-db` and run in filename order. `000_schema.sql` creates the base schema. Migrations `001` through `008` add variant tracking, provenance, canonical views, censored-value handling and Emax support. `009_evidence_tiers.sql` adds the primary and pooled evidence split.
+
+## Evidence tiers and duplicates
+
+Wikipedia is pooled tertiary data and is kept apart from primary measurements. Every measurement carries `evidence_tier` set to `primary` or `pooled`. The Wikipedia adapter is always classified as `pooled`, and the writer derives the tier from the source so a Wikipedia record cannot be promoted to primary.
+
+Primary canonical views read `evidence_tier = 'primary'` only. This applies to `v_canonical_affinity`, `v_measurement_conflicts`, `v_cross_source_consistency`, `v_cross_source_outliers`, `v_best_affinity` and the DuckDB affinity views. Wikipedia never joins a primary cluster, never counts as an independent source and never wins a representative value.
+
+Pooled Wikipedia rows stay available through `v_pooled_observations`. Export reads them only from `v_wikipedia_unmatched` and `v_wikipedia_unmatched_emax`, and only when no primary measurement covers the same substance, target, metric and compatible species. An unspecified Wikipedia species matches any primary species. Wikipedia rows are also deduplicated within their own tier, and Wikipedia Emax values are aggregated separately from primary Emax values.
 
 ## Commands
 
@@ -78,7 +86,7 @@ The migrations live inside `mneme-db` and run in filename order. `000_schema.sql
 | `mneme-extract --file paper.pdf --dry-run` | Run table and prose extraction without database writes |
 | `mneme-batch --dois 10.1000/example` | Process several papers with checkpoint and resume |
 | `mneme-analytics` | Refresh DuckDB views over PostgreSQL |
-| `mneme-audit` | Print source counts, provenance and disagreement summaries |
+| `mneme-audit` | Print source counts, evidence tiers, Wikipedia gap clusters, provenance and disagreement summaries |
 | `mneme-export-journal --catalog substances.sqlite --out affinity.json` | Export canonical affinities for Nepenthe Journal |
 
 Commands that accept options print them with `--help`. The extraction pipeline expects an OpenAI-compatible endpoint for LLM table labelling unless `--dry-run` is set.

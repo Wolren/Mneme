@@ -9,7 +9,7 @@ import psycopg2.extras as extras
 
 from mneme.db import get_conn
 
-from .base import SOURCE_PRIORITY, substance_id_for, validate
+from .base import SOURCE_PRIORITY, evidence_tier_for, substance_id_for, validate
 
 _MEASUREMENT_COLUMNS = (
     "substance_id",
@@ -34,6 +34,7 @@ _MEASUREMENT_COLUMNS = (
     "doi",
     "confidence",
     "upstream_source",
+    "evidence_tier",
 )
 
 _MEASUREMENT_SQL = f"""
@@ -45,6 +46,7 @@ ON CONFLICT (source, source_record_id) WHERE source_record_id IS NOT NULL DO UPD
     relation         = EXCLUDED.relation,
     confidence       = EXCLUDED.confidence,
     upstream_source  = COALESCE(EXCLUDED.upstream_source, measurements.upstream_source),
+    evidence_tier    = EXCLUDED.evidence_tier,
     updated_at       = now()
 """
 
@@ -93,7 +95,7 @@ CREATE TEMP TABLE IF NOT EXISTS _stg_meas (
     signaling_pathway TEXT, emax DOUBLE PRECISION, hill_slope DOUBLE PRECISION,
     n_value INTEGER, species TEXT, tissue TEXT, source TEXT, source_priority INTEGER,
     source_record_id TEXT, source_version TEXT, pmid TEXT, doi TEXT, confidence TEXT,
-    upstream_source TEXT
+    upstream_source TEXT, evidence_tier TEXT
 ) ON COMMIT PRESERVE ROWS;
 """
 
@@ -138,6 +140,7 @@ ON CONFLICT (source, source_record_id) WHERE source_record_id IS NOT NULL DO UPD
     relation         = EXCLUDED.relation,
     confidence       = EXCLUDED.confidence,
     upstream_source  = COALESCE(EXCLUDED.upstream_source, measurements.upstream_source),
+    evidence_tier    = EXCLUDED.evidence_tier,
     updated_at       = now()
 """
 
@@ -236,6 +239,7 @@ def _target_rows(records):
 
 def _measurement_rows(records, source: str, version: str | None, assay_ids: dict | None = None):
     priority = SOURCE_PRIORITY.get(source, 5)
+    tier = evidence_tier_for(source)
     rows = []
     for rec in records:
         key = (rec.get("pmid"), rec.get("method_type"))
@@ -264,6 +268,7 @@ def _measurement_rows(records, source: str, version: str | None, assay_ids: dict
                 rec.get("doi"),
                 rec.get("confidence", "medium"),
                 rec.get("upstream_source"),
+                tier,
             )
         )
     return rows

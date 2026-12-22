@@ -11,7 +11,15 @@ from mneme.ingest.adapters.bindingdb import BindingDBAdapter, build_column_map
 from mneme.ingest.adapters.chembl import ChemblAdapter
 from mneme.ingest.adapters.glass2 import Glass2Adapter
 from mneme.ingest.adapters.psychedelia import PsychedeliaAdapter, normalise_species
-from mneme.ingest.base import parse_relation, pki_from_nm, stable_record_id, validate
+from mneme.ingest.adapters.wikipedia import WikipediaAdapter
+from mneme.ingest.base import (
+    SOURCE_PRIORITY,
+    evidence_tier_for,
+    parse_relation,
+    pki_from_nm,
+    stable_record_id,
+    validate,
+)
 from mneme.ingest.run import adapter_for
 
 HEADER = [
@@ -260,3 +268,44 @@ def test_dry_run(bindingdb_path):
 def test_adapter_registry_returns_requested_source():
     assert isinstance(adapter_for("bindingdb"), BindingDBAdapter)
     assert adapter_for("bindingdb").name == "bindingdb"
+
+
+def test_wikipedia_is_always_a_pooled_source():
+    assert evidence_tier_for("wikipedia") == "pooled"
+    assert evidence_tier_for("bindingdb") == "primary"
+    assert evidence_tier_for("chembl") == "primary"
+    other_priorities = [value for source, value in SOURCE_PRIORITY.items() if source != "wikipedia"]
+    assert SOURCE_PRIORITY["wikipedia"] > max(other_priorities)
+
+    record = {
+        "cid": 1,
+        "name": "LSD",
+        "uniprot": "P28223",
+        "metric_type": "Ki",
+        "value_nm": 10.0,
+        "pki_value": 8.0,
+        "source_record_id": "record-1",
+    }
+    assert writer._measurement_rows([record], "wikipedia", "live")[0][-1] == "pooled"
+    assert writer._measurement_rows([record], "bindingdb", None)[0][-1] == "primary"
+
+
+def test_wikipedia_adapter_marks_records_as_pooled(tmp_path, monkeypatch):
+    path = tmp_path / "wikipedia_records.jsonl"
+    path.write_text(
+        '{"cid": 1, "name": "LSD", "uniprot": "P28223", "species": null, '
+        '"metric_type": "Ki", "relation": null, "value_nm": 10.0, "emax": null, '
+        '"title": "LSD", "revid": "123", "target_label": "5-HT2A"}\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        WikipediaAdapter,
+        "_target_map",
+        lambda self: {"P28223": ("HTR2A", "5-HT2A")},
+    )
+
+    records = list(WikipediaAdapter(cid_allow={1}).records(str(path)))
+
+    assert len(records) == 1
+    assert records[0]["evidence_tier"] == "pooled"
+    assert records[0]["confidence"] == "medium"

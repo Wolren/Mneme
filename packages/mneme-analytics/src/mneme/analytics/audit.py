@@ -35,6 +35,15 @@ SELECT count(*) FILTER (WHERE source_record_id IS NULL) AS without_record_id,
 FROM measurements
 """
 
+TIER_COUNTS = """
+SELECT evidence_tier, count(*) AS rows
+FROM measurements
+GROUP BY evidence_tier
+ORDER BY evidence_tier
+"""
+
+WIKIPEDIA_GAPS = "SELECT count(*) FROM v_wikipedia_unmatched"
+
 CROSS_SOURCE = """
 SELECT count(*) AS clusters,
        count(*) FILTER (WHERE source_count >= 2) AS multi_source
@@ -64,6 +73,13 @@ def main(limit: int = 12) -> None:
     print(f"{'source':14s} {'rows':>10s} {'substances':>11s} {'targets':>8s} {'upstreams':>9s}")
     for row in cur.fetchall():
         print(f"{row[0]:14s} {row[1]:>10d} {row[2]:>11d} {row[3]:>8d} {row[4]:>9d}")
+
+    print("\n== evidence tiers ==")
+    cur.execute(TIER_COUNTS)
+    for tier, rows in cur.fetchall():
+        print(f"{tier:14s} {rows:>10d}")
+    cur.execute(WIKIPEDIA_GAPS)
+    print("wikipedia gap clusters:", cur.fetchone()[0])
 
     print("\n== provenance ==")
     cur.execute(DUPLICATES)

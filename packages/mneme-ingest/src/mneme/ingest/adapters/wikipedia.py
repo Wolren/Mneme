@@ -84,6 +84,7 @@ class WikipediaAdapter(SourceAdapter):
                     "doi": None,
                     "upstream_source": "wikipedia",
                     "confidence": "medium",
+                    "evidence_tier": "pooled",
                     "source_record_id": stable_record_id(
                         "wikipedia",
                         row.get("title"),

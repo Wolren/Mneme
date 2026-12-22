@@ -19,10 +19,18 @@ mneme-analytics  -> mneme-core, mneme-db
 
 1. `mneme-ingest` reads public dumps through adapters and writes one measurement per source record.
 2. `mneme-pipeline` extracts values from papers, resolves compounds and targets, validates them and promotes accepted rows into canonical measurements.
-3. `mneme-analytics` exposes canonical views through DuckDB, prints audit summaries and exports payloads for downstream applications.
+3. `mneme-analytics` exposes primary canonical views through DuckDB, prints audit summaries and exports primary and pooled payloads separately.
 4. `mneme-core` provides the unit conversion, normalisation, chemistry checks and dictionary lookups used by both paths.
 
 Every measurement keeps its source, source record identifier and upstream provenance where available. Canonical views cluster comparable measurements while keeping species, action type and signalling pathway separate.
+
+## Evidence tiers
+
+`measurements.evidence_tier` separates primary database measurements from pooled tertiary summaries. Wikipedia is always `pooled`; direct and curated sources are `primary`.
+
+Primary views (`v_canonical_affinity`, `v_measurement_conflicts`, `v_cross_source_consistency`, `v_cross_source_outliers`, `v_best_affinity`) filter to `evidence_tier = 'primary'`. DuckDB analytics applies the same filter to every view over measurements. Pooled rows remain visible through `v_pooled_observations` for auditing.
+
+`v_wikipedia_unmatched` and `v_wikipedia_unmatched_emax` expose pooled Wikipedia rows only for gaps with no compatible primary coverage. Export reads primary rows from `v_canonical_affinity` and pooled rows from those two Wikipedia views. This prevents Wikipedia from duplicating a primary measurement or inflating cross-source counts.
 
 ## Runtime paths
 
@@ -37,7 +45,7 @@ The default supports running commands from the repository root. Set `MNEME_DATA_
 
 `mneme-db` ships SQL migrations as package data. `mneme-db-migrate` applies pending files in filename order and records a SHA-256 checksum in `_migrations`. Add new migrations with the next sequential number.
 
-The schema starts with `000_schema.sql`. Migrations `001` through `008` preserve the existing upgrade path for databases created before the workspace split.
+The schema starts with `000_schema.sql`. Migrations `001` through `008` preserve the existing upgrade path for databases created before the workspace split. Migration `009_evidence_tiers.sql` adds the tier column, backfills Wikipedia rows, enforces the tier constraint and replaces the affected views.
 
 ## Optional extraction backends
 

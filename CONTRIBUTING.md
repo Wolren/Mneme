@@ -40,6 +40,14 @@ Affinity values carry units, inequalities, species, tissue, action type and assa
 
 Keep species separate in canonical comparisons. Preserve censored values as relations such as `>` or `<`, and keep provenance fields on every promoted measurement. Explain the pharmacological reason for a rule change in the pull request.
 
+## Evidence tiers and duplicates
+
+The primary and pooled split is a hard rule. Wikipedia is pooled tertiary data. It must never enter canonical affinity views, conflict counts, source counts or representative selection for primary data.
+
+Adapters for direct or curated databases stay in the primary tier. Add any tertiary summary source to `POOLED_SOURCES` in `mneme-ingest/src/mneme/ingest/base.py`, set its `evidence_tier` in the adapter and give it an explicit low-authority priority. The writer derives the tier from the source, and the database check constraint keeps Wikipedia rows pooled.
+
+Pooled Wikipedia rows are exported only when no primary measurement exists for the same substance, target, metric and compatible species. Unspecified Wikipedia species matches any primary species. Keep the `evidence_tier = 'primary'` filters in the PostgreSQL and DuckDB views, keep Wikipedia Emax separate, and add a regression test whenever these views or the export queries change.
+
 ## Database migrations
 
 Migrations live in `packages/mneme-db/src/mneme/db/migrations/`. Add the next sequential filename. Do not edit a migration that has already been applied to a shared database. Test destructive changes on a disposable database and describe the rollback plan.

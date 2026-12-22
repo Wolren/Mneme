@@ -17,9 +17,18 @@ SOURCE_PRIORITY = {
     "biolip3": 4,
     "curate_dti": 5,
     "psychedelia": 6,
+    "wikipedia": 99,
 }
 
+# Pooled sources are tertiary summaries and never join primary canonical clusters.
+POOLED_SOURCES = frozenset({"wikipedia"})
+
 METRIC_TYPES = {"Ki", "Kd", "IC50", "EC50", "EC50_Emax", "Emax", "pKi", "pIC50"}
+
+
+def evidence_tier_for(source: str) -> str:
+    """Classify a source as primary or pooled for canonical data separation."""
+    return "pooled" if source in POOLED_SOURCES else "primary"
 
 
 def pki_from_nm(value_nm: float) -> float:

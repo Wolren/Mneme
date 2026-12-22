@@ -64,7 +64,9 @@ SELECT
 FROM pg_db.public.measurements m
 JOIN pg_db.public.substances s ON m.substance_id = s.id
 JOIN pg_db.public.targets t ON m.target_id = t.uniprot_id
-LEFT JOIN pg_db.public.assays a ON m.assay_id = a.id;
+LEFT JOIN pg_db.public.assays a ON m.assay_id = a.id
+WHERE m.confidence != 'low'
+  AND m.evidence_tier = 'primary';
 
 -- 2. Pathway selectivity: compare potency across pathways for the same compound-target
 CREATE OR REPLACE VIEW v_pathway_selectivity AS
@@ -87,6 +89,7 @@ JOIN pg_db.public.substances s ON m.substance_id = s.id
 JOIN pg_db.public.targets t ON m.target_id = t.uniprot_id
 WHERE m.signaling_pathway IS NOT NULL
   AND m.confidence != 'low'
+  AND m.evidence_tier = 'primary'
 ORDER BY m.substance_id, m.target_id, m.signaling_pathway;
 
 -- 3. Per-substance target fingerprint: which targets bind with Ki < 1000 nM
@@ -103,6 +106,7 @@ SELECT
 FROM pg_db.public.measurements m
 JOIN pg_db.public.substances s ON m.substance_id = s.id
 WHERE m.confidence != 'low'
+  AND m.evidence_tier = 'primary'
 GROUP BY m.substance_id, s.name;
 
 -- 4. Cross-source comparison: where multiple sources report same (substance, target, metric, pathway)
@@ -124,6 +128,7 @@ FROM pg_db.public.measurements m
 JOIN pg_db.public.substances s ON m.substance_id = s.id
 JOIN pg_db.public.targets t ON m.target_id = t.uniprot_id
 WHERE m.confidence != 'low'
+  AND m.evidence_tier = 'primary'
 GROUP BY m.substance_id, s.name, m.target_id, t.name, m.metric_type, m.action_type, m.signaling_pathway;
 
 -- 5. Pipeline audit trail
@@ -134,7 +139,7 @@ SELECT
     COUNT(f.id) AS file_count,
     COUNT(e.id) AS extraction_count,
     COUNT(a.id) AS assay_count,
-    (SELECT COUNT(*) FROM pg_db.public.measurements) AS measurement_count,
+    (SELECT COUNT(*) FROM pg_db.public.measurements WHERE evidence_tier = 'primary') AS measurement_count,
     COUNT(ea.id) AS audit_count
 FROM pg_db.public.papers p
 LEFT JOIN pg_db.public.files f ON p.id = f.paper_id
@@ -198,6 +203,10 @@ SELECT
 FROM pg_db.public.activity_properties ap
 JOIN pg_db.public.extractions e ON ap.extraction_id = e.id
 JOIN pg_db.public.papers p ON e.paper_id = p.id;
+
+-- 9. Wikipedia gaps, kept outside every canonical and conflict view
+CREATE OR REPLACE VIEW v_wikipedia_gaps AS
+SELECT * FROM pg_db.public.v_wikipedia_unmatched;
 """
 
 

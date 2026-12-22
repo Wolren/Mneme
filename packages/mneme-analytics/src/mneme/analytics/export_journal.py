@@ -35,6 +35,27 @@ EMAX_QUERY = """
     JOIN substances s ON s.id = m.substance_id
     LEFT JOIN targets t ON t.uniprot_id = m.target_id
     WHERE m.metric_type = 'Emax' AND m.emax IS NOT NULL AND m.confidence <> 'low'
+      AND m.evidence_tier = 'primary'
+"""
+
+WIKIPEDIA_QUERY = """
+    SELECT m.substance_id, s.cid, s.name, s.inchikey,
+           m.target_id, t.name, t.gene, m.species,
+           m.metric_type, m.action_type, m.value_nm, m.relation, m.emax,
+           m.representative_source, m.representative_upstream, m.effective_source,
+           m.pmid, m.doi, 1
+    FROM v_wikipedia_unmatched m
+    JOIN substances s ON s.id = m.substance_id
+    LEFT JOIN targets t ON t.uniprot_id = m.target_id
+    WHERE m.metric_type IN ('Ki', 'IC50', 'EC50')
+"""
+
+WIKIPEDIA_EMAX_QUERY = """
+    SELECT m.substance_id, s.cid, s.name, s.inchikey,
+           m.target_id, t.name, m.emax
+    FROM v_wikipedia_unmatched_emax m
+    JOIN substances s ON s.id = m.substance_id
+    LEFT JOIN targets t ON t.uniprot_id = m.target_id
 """
 
 ARRAYS = {
@@ -59,6 +80,22 @@ FALLBACK = {"bindingdb": "bindingdbData", "chembl": "chemblData", "gtopdb": "iup
 
 def normalize(name: str) -> str:
     return " ".join((name or "").lower().replace("-", " ").replace("_", " ").split())
+
+
+def catalog_targets(
+    cid: int | None,
+    inchikey: str | None,
+    substance_name: str | None,
+    by_cid: dict[int, list[str]],
+    by_inchikey: dict[str, list[str]],
+    by_name: dict[str, list[str]],
+) -> list[str]:
+    """Resolve one MNEME substance to Journal catalog ids by CID, InChIKey, then name."""
+    return (
+        (by_cid.get(int(cid), []) if cid else [])
+        or by_inchikey.get(inchikey or "", [])
+        or by_name.get(normalize(substance_name), [])
+    )
 
 
 def catalog_index(catalog: str) -> tuple[dict[int, list[str]], dict[str, list[str]], int]:
@@ -194,11 +231,7 @@ def build(catalog: str, scope_path: str | None = None) -> dict:
         cursor.execute(QUERY)
         for row in cursor:
             mneme_id, cid, substance_name, inchikey = row[0], row[1], row[2], row[3]
-            targets = (
-                (by_cid.get(int(cid), []) if cid else [])
-                or by_inchikey.get(inchikey or "", [])
-                or by_name.get(normalize(substance_name), [])
-            )
+            targets = catalog_targets(cid, inchikey, substance_name, by_cid, by_inchikey, by_name)
             if not targets:
                 unmatched.add(mneme_id)
                 continue
@@ -213,22 +246,31 @@ def build(catalog: str, scope_path: str | None = None) -> dict:
                     payload.setdefault(bucket, {ARRAYS[bucket]: []})[ARRAYS[bucket]].append(record)
                     counts[bucket] = counts.get(bucket, 0) + 1
 
+        cursor.execute(WIKIPEDIA_QUERY)
+        for row in cursor:
+            mneme_id, cid, substance_name, inchikey = row[0], row[1], row[2], row[3]
+            targets = catalog_targets(cid, inchikey, substance_name, by_cid, by_inchikey, by_name)
+            if not targets:
+                unmatched.add(mneme_id)
+                continue
+            for catalog_id in targets:
+                payload = payloads.setdefault(catalog_id, {})
+                for bucket, record in records_for(row):
+                    payload.setdefault(bucket, {ARRAYS[bucket]: []})[ARRAYS[bucket]].append(record)
+                    counts[bucket] = counts.get(bucket, 0) + 1
+
         # The canonical view drops Emax because it filters value_nm > 0, so take Emax raw.
         cursor.execute(EMAX_QUERY)
         groups: dict[tuple[str, str, str], list[float]] = {}
         labels: dict[tuple[str, str, str], tuple[str, str]] = {}
         for mneme_id, cid, substance_name, inchikey, target_id, target_name, emax, source, upstream in cursor:
             family = (upstream or source or "").lower()
-            if family not in ("chembl", "wikipedia"):
+            if family != "chembl":
                 continue
-            targets = (
-                (by_cid.get(int(cid), []) if cid else [])
-                or by_inchikey.get(inchikey or "", [])
-                or by_name.get(normalize(substance_name), [])
-            )
+            targets = catalog_targets(cid, inchikey, substance_name, by_cid, by_inchikey, by_name)
             if not targets:
                 continue
-            bucket = "wikipediaData" if family == "wikipedia" else "chemblData"
+            bucket = "chemblData"
             for catalog_id in targets:
                 key = (catalog_id, bucket, target_id or target_name or "Unknown")
                 groups.setdefault(key, []).append(float(emax))
@@ -238,22 +280,39 @@ def build(catalog: str, scope_path: str | None = None) -> dict:
             median = statistics.median(sorted(values))
             payload = payloads.setdefault(catalog_id, {})
             rows = payload.setdefault(bucket, {ARRAYS[bucket]: []})[ARRAYS[bucket]]
-            if bucket == "wikipediaData":
-                rows.append({"targetName": name, "species": None, "emaxPercent": median})
-            else:
-                rows.append(
-                    {
-                        "type": "Emax",
-                        "value": median,
-                        "units": "%",
-                        "relation": None,
-                        "targetId": uniprot or None,
-                        "targetName": name,
-                        "assay": None,
-                        "action": None,
-                    }
-                )
+            rows.append(
+                {
+                    "type": "Emax",
+                    "value": median,
+                    "units": "%",
+                    "relation": None,
+                    "targetId": uniprot or None,
+                    "targetName": name,
+                    "assay": None,
+                    "action": None,
+                }
+            )
             counts[f"Emax {bucket}"] = counts.get(f"Emax {bucket}", 0) + 1
+
+        cursor.execute(WIKIPEDIA_EMAX_QUERY)
+        wiki_groups: dict[tuple[str, str], list[float]] = {}
+        wiki_labels: dict[tuple[str, str], str] = {}
+        for mneme_id, cid, substance_name, inchikey, target_id, target_name, emax in cursor:
+            targets = catalog_targets(cid, inchikey, substance_name, by_cid, by_inchikey, by_name)
+            if not targets:
+                continue
+            target_key = target_id or target_name or "Unknown"
+            for catalog_id in targets:
+                key = (catalog_id, target_key)
+                wiki_groups.setdefault(key, []).append(float(emax))
+                wiki_labels[key] = target_name or target_id or "Unknown"
+        for (catalog_id, _), values in sorted(wiki_groups.items()):
+            name = wiki_labels[(catalog_id, _)]
+            median = statistics.median(sorted(values))
+            payload = payloads.setdefault(catalog_id, {})
+            rows = payload.setdefault("wikipediaData", {ARRAYS["wikipediaData"]: []})[ARRAYS["wikipediaData"]]
+            rows.append({"targetName": name, "species": None, "emaxPercent": median})
+            counts["Emax wikipediaData"] = counts.get("Emax wikipediaData", 0) + 1
     finally:
         connection.close()
 
