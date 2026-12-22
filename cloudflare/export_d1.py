@@ -75,6 +75,12 @@ def export(
     canonical_of: dict[str, str] = {}
     aliases: dict[str, set[str]] = defaultdict(set)
     meta: dict[str, dict] = {}
+    for canonical_id in sorted(resolver.canonical_ids):
+        record = resolver.get(canonical_id)
+        if record is None:
+            continue
+        meta[canonical_id] = {"name": record.name, "cid": record.cid, "inchikey": record.inchikey}
+        aliases[canonical_id].update(resolver.aliases_for(canonical_id))
     for substance_id, name, cid, inchikey in raw_substances:
         canonical = resolver.canonical(raw_id=substance_id, name=name, cid=cid, inchikey=inchikey)
         target_id = canonical.id if canonical is not None else substance_id
@@ -119,6 +125,7 @@ def export(
         raise RuntimeError(
             f"{len(stale)} measured substance ids are not canonical; run mneme-canonicalize before export"
         )
+    display_ids = sorted(resolver.canonical_ids | measured_ids)
 
     sqlite.executemany(
         "INSERT INTO substances VALUES (?,?,?,?,?)",
@@ -130,11 +137,11 @@ def export(
                 meta.get(substance_id, {}).get("cid"),
                 meta.get(substance_id, {}).get("inchikey"),
             )
-            for substance_id in sorted(measured_ids)
+            for substance_id in display_ids
         ],
     )
     alias_rows = sorted(
-        (substance_id, alias) for substance_id in measured_ids for alias in aliases.get(substance_id, set())
+        (substance_id, alias) for substance_id in display_ids for alias in aliases.get(substance_id, set())
     )
     sqlite.executemany("INSERT OR IGNORE INTO catalog_aliases VALUES (?,?)", alias_rows)
     cur.execute("SELECT uniprot_id, gene, name FROM targets")
@@ -165,7 +172,9 @@ def export(
             handle.write(line + "\n")
     sqlite.close()
     summary = {
-        "substances": len(measured_ids),
+        "substances": len(display_ids),
+        "catalog_substances": len(resolver.canonical_ids),
+        "measured_substances": len(measured_ids),
         "aliases": len(alias_rows),
         "measurements": len(measurement_rows),
         "canonical": len(canonical_rows),
