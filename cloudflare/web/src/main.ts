@@ -8,7 +8,7 @@ interface Stats {
   measurements: number;
   primary_measurements: number;
   pooled_measurements: number;
-  canonical_clusters: number;
+  substances: number;
   tiers: TierCount[];
   sources: SourceCount[];
   top_targets: TopTarget[];
@@ -23,26 +23,6 @@ interface Substance {
   measurement_count: number;
 }
 interface SubstanceResponse { query: string; sort: string; total: number; count: number; substances: Substance[]; }
-interface CanonicalRow {
-  substance_id: string;
-  target_id: string;
-  target_name: string | null;
-  gene: string | null;
-  metric_type: string;
-  action_type: string | null;
-  signaling_pathway: string | null;
-  species: string | null;
-  value_nm: number | null;
-  pki_value: number | null;
-  relation: string | null;
-  emax: number | null;
-  row_count: number;
-  source_count: number;
-  study_count: number;
-  doi: string | null;
-  pmid: string | null;
-  representative_source_url: string | null;
-}
 interface MeasurementRow {
   substance_id: string;
   target_id: string;
@@ -64,18 +44,15 @@ interface MeasurementRow {
   doi: string | null;
   source_url: string | null;
 }
-interface CanonicalResponse { total: number; count: number; canonical: CanonicalRow[]; }
 interface MeasurementsResponse { total: number; count: number; measurements: MeasurementRow[]; }
 
-type Tab = "canonical" | "measurements";
 const state = {
   stats: null as Stats | null,
   query: "",
-  sort: "canonical",
+  sort: "measurements",
   substances: [] as Substance[],
   substanceTotal: 0,
   selected: null as Substance | null,
-  tab: "canonical" as Tab,
   metric: "",
   tier: "",
   source: "",
@@ -94,10 +71,6 @@ const $ = <T extends HTMLElement>(id: string): T => {
 function number(value: number | null | undefined, digits?: number): string {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "";
   return Number(value).toLocaleString(undefined, digits === undefined ? undefined : { maximumFractionDigits: digits });
-}
-
-function text(value: unknown): string {
-  return value === null || value === undefined ? "" : String(value);
 }
 
 async function getJson<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
@@ -133,7 +106,6 @@ function studyLink(row: {
   doi: string | null;
   pmid: string | null;
   source_url?: string | null;
-  representative_source_url?: string | null;
 }): HTMLTableCellElement {
   const link = document.createElement("a");
   link.className = "study-link";
@@ -145,8 +117,8 @@ function studyLink(row: {
   } else if (row.pmid) {
     link.href = `https://pubmed.ncbi.nlm.nih.gov/${row.pmid}/`;
     link.textContent = `PMID ${row.pmid}`;
-  } else if (row.source_url || row.representative_source_url) {
-    link.href = row.source_url || row.representative_source_url || "";
+  } else if (row.source_url) {
+    link.href = row.source_url;
     link.textContent = "Source";
   }
   return cell(link.childNodes.length ? link : "");
@@ -160,7 +132,7 @@ function renderStats(stats: Stats): void {
     ["Measurements", stats.measurements],
     ["Primary", stats.primary_measurements],
     ["Pooled", stats.pooled_measurements],
-    ["Canonical clusters", stats.canonical_clusters],
+    ["Substances", stats.substances],
   ] as const) {
     const card = document.createElement("div");
     card.className = "stat";
@@ -239,7 +211,6 @@ async function loadSubstances(append = false): Promise<void> {
 
 async function selectSubstance(item: Substance): Promise<void> {
   state.selected = item;
-  state.tab = "canonical";
   state.metric = "";
   state.tier = "";
   state.source = "";
@@ -256,51 +227,16 @@ async function selectSubstance(item: Substance): Promise<void> {
   $("detail-meta").textContent = [item.cid ? `PubChem CID ${item.cid}` : "", item.inchikey || ""].filter(Boolean).join(" · ");
   const counts = $("detail-counts");
   counts.innerHTML = "";
-  for (const [value, label] of [[item.canonical_count, "canonical clusters"], [item.measurement_count, "source rows"]] as const) {
-    const box = document.createElement("div");
-    box.className = "mini-stat";
-    const strong = document.createElement("strong");
-    strong.textContent = number(value) ?? "";
-    const span = document.createElement("span");
-    span.textContent = label;
-    box.append(strong, span);
-    counts.append(box);
-  }
+  const box = document.createElement("div");
+  box.className = "mini-stat";
+  const strong = document.createElement("strong");
+  strong.textContent = number(item.measurement_count) ?? "";
+  const span = document.createElement("span");
+  span.textContent = "source measurements";
+  box.append(strong, span);
+  counts.append(box);
   renderSubstances();
-  renderTabs();
   await loadDetail(true);
-}
-
-function renderTabs(): void {
-  $("tab-canonical").classList.toggle("active", state.tab === "canonical");
-  $("tab-measurements").classList.toggle("active", state.tab === "measurements");
-  $("tab-canonical").setAttribute("aria-selected", String(state.tab === "canonical"));
-  $("tab-measurements").setAttribute("aria-selected", String(state.tab === "measurements"));
-  for (const element of document.querySelectorAll<HTMLElement>(".measurements-only")) {
-    element.hidden = state.tab !== "measurements";
-  }
-}
-
-function renderCanonical(rows: CanonicalRow[]): void {
-  const head = $("detail-head-row");
-  head.innerHTML = "<tr><th>Target</th><th>Metric</th><th class=\"num\">pKi</th><th class=\"num\">Value nM</th><th>Action</th><th>Pathway</th><th class=\"num\">Studies</th><th class=\"num\">Sources</th><th>Study</th></tr>";
-  const body = $("detail-rows");
-  body.innerHTML = "";
-  for (const row of rows) {
-    const tr = document.createElement("tr");
-    tr.append(
-      targetCell(row),
-      cell(row.metric_type),
-      cell(row.pki_value === null ? "" : Number(row.pki_value).toFixed(2), "num"),
-      cell(row.value_nm === null ? "" : number(row.value_nm), "num"),
-      cell(row.action_type || ""),
-      cell(row.signaling_pathway || ""),
-      cell(String(row.study_count), "num"),
-      cell(String(row.source_count), "num"),
-      studyLink(row),
-    );
-    body.append(tr);
-  }
 }
 
 function renderMeasurements(rows: MeasurementRow[]): void {
@@ -334,29 +270,19 @@ async function loadDetail(reset = false): Promise<void> {
   if (reset) state.limit = 100;
   state.detailLoading = true;
   $("detail-loading").hidden = false;
-  const common = {
-    substance_id: state.selected.id,
-    metric: state.metric,
-    target: state.target,
-    limit: state.limit,
-    offset: 0,
-  };
   try {
-    if (state.tab === "canonical") {
-      const data = await getJson<CanonicalResponse>("/api/canonical", common);
-      state.total = data.total;
-      renderCanonical(data.canonical);
-      $("detail-count").textContent = `${number(data.count)} of ${number(data.total)} primary clusters. Pooled rows are under Source measurements.`;
-    } else {
-      const data = await getJson<MeasurementsResponse>("/api/measurements", {
-        ...common,
-        tier: state.tier,
-        source: state.source,
-      });
-      state.total = data.total;
-      renderMeasurements(data.measurements);
-      $("detail-count").textContent = `${number(data.count)} of ${number(data.total)} source measurements`;
-    }
+    const data = await getJson<MeasurementsResponse>("/api/measurements", {
+      substance_id: state.selected.id,
+      metric: state.metric,
+      target: state.target,
+      tier: state.tier,
+      source: state.source,
+      limit: state.limit,
+      offset: 0,
+    });
+    state.total = data.total;
+    renderMeasurements(data.measurements);
+    $("detail-count").textContent = `${number(data.count)} of ${number(data.total)} source measurements`;
     const hasFilters = Boolean(state.metric || state.target || state.tier || state.source);
     $("clear-filters").hidden = !hasFilters;
     $("more-detail").hidden = state.limit >= state.total;
@@ -378,22 +304,6 @@ function bindEvents(): void {
     void loadSubstances();
   });
   $("more-substances").addEventListener("click", () => void loadSubstances(true));
-  $("tab-canonical").addEventListener("click", () => {
-    if (state.tab !== "canonical") {
-      state.tab = "canonical";
-      state.limit = 100;
-      renderTabs();
-      void loadDetail(true);
-    }
-  });
-  $("tab-measurements").addEventListener("click", () => {
-    if (state.tab !== "measurements") {
-      state.tab = "measurements";
-      state.limit = 100;
-      renderTabs();
-      void loadDetail(true);
-    }
-  });
   const metric = $<HTMLSelectElement>("filter-metric");
   const tier = $<HTMLSelectElement>("filter-tier");
   const source = $<HTMLSelectElement>("filter-source");

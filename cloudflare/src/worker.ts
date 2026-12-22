@@ -32,10 +32,11 @@ function textOf(url: URL, name: string): string {
 }
 
 async function stats(env: Env) {
-  const [total, pooled, canonical, tiers, sources, targets, updated] = await Promise.all([
+  const [total, pooled, canonical, substances, tiers, sources, targets, updated] = await Promise.all([
     env.DB.prepare("SELECT count(*) AS n FROM measurements").first<StatsRow>(),
     env.DB.prepare("SELECT count(*) AS n FROM measurements WHERE evidence_tier = 'pooled'").first<StatsRow>(),
     env.DB.prepare("SELECT count(*) AS n FROM canonical").first<StatsRow>(),
+    env.DB.prepare("SELECT count(*) AS n FROM substances").first<StatsRow>(),
     env.DB.prepare(
       "SELECT evidence_tier, count(*) AS count FROM measurements GROUP BY evidence_tier ORDER BY evidence_tier",
     ).all(),
@@ -43,9 +44,9 @@ async function stats(env: Env) {
       "SELECT source, evidence_tier, count(*) AS count FROM measurements GROUP BY source, evidence_tier ORDER BY evidence_tier, source",
     ).all(),
     env.DB.prepare(
-      `SELECT c.target_id, t.gene, t.name AS target_name, count(*) AS count
-       FROM canonical c LEFT JOIN targets t ON t.uniprot_id = c.target_id
-       GROUP BY c.target_id, t.gene, t.name ORDER BY count DESC, c.target_id LIMIT 8`,
+      `SELECT m.target_id, t.gene, t.name AS target_name, count(*) AS count
+       FROM measurements m LEFT JOIN targets t ON t.uniprot_id = m.target_id
+       GROUP BY m.target_id, t.gene, t.name ORDER BY count DESC, m.target_id LIMIT 8`,
     ).all(),
     env.DB.prepare("SELECT max(updated_at) AS updated_at FROM measurements").first(),
   ]);
@@ -56,6 +57,7 @@ async function stats(env: Env) {
     measurements: totalCount,
     primary_measurements: totalCount - pooledCount,
     pooled_measurements: pooledCount,
+    substances: substances?.n ?? 0,
     canonical_clusters: canonical?.n ?? 0,
     tiers: tiers.results,
     sources: sources.results,
@@ -66,14 +68,14 @@ async function stats(env: Env) {
 
 async function substances(env: Env, url: URL) {
   const query = textOf(url, "q");
-  const sort = textOf(url, "sort") === "name" ? "name" : "canonical";
+  const sort = textOf(url, "sort") === "name" ? "name" : "measurements";
   const limit = limitOf(url, 50, 200);
   const offset = offsetOf(url);
   const where = query
     ? `WHERE s.name LIKE ? OR s.id LIKE ? OR COALESCE(s.display_name, '') LIKE ?
        OR EXISTS (SELECT 1 FROM catalog_aliases a WHERE a.substance_id = s.id AND a.alias LIKE ?)`
     : "";
-  const order = sort === "name" ? "s.name ASC" : "canonical_count DESC, s.name ASC";
+  const order = sort === "name" ? "s.name ASC" : "measurement_count DESC, s.name ASC";
   const sql = `SELECT s.id, COALESCE(s.display_name, s.name) AS name, s.cid, s.inchikey,
       (SELECT count(*) FROM canonical c WHERE c.substance_id = s.id) AS canonical_count,
       (SELECT count(*) FROM measurements m WHERE m.substance_id = s.id) AS measurement_count
