@@ -52,7 +52,8 @@ def _strip_json(text: str) -> str:
     return cleaned.strip()
 
 
-def build_verification_payload(observation: Observation, evidence: dict[str, Any] | None = None) -> str:
+def verification_payload(observation: Observation, evidence: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build the canonical evidence payload sent to a verifier."""
     data = observation.to_row()
     for key in (
         "verification_status",
@@ -64,11 +65,22 @@ def build_verification_payload(observation: Observation, evidence: dict[str, Any
         "verifier_issues",
     ):
         data.pop(key, None)
-    payload = {
+    return {
         "observation": data,
         "source_evidence": evidence if evidence is not None else observation.source,
     }
-    return canonical_json(payload)
+
+
+def build_verification_payload(observation: Observation, evidence: dict[str, Any] | None = None) -> str:
+    return canonical_json(verification_payload(observation, evidence))
+
+
+def verification_identity(model: str, prompt_version: str, input_hash: str) -> tuple[str, str]:
+    """Return the verification id and cache key for one model and input."""
+    cache_key = sha256_bytes(
+        canonical_json({"model": model, "prompt_version": prompt_version, "input_hash": input_hash}).encode()
+    )
+    return "ver_" + cache_key[:24], cache_key
 
 
 def parse_verification_response(
@@ -178,12 +190,7 @@ class LLMVerifier:
     def verify(self, observation: Observation) -> VerificationResult:
         payload = build_verification_payload(observation)
         input_hash = sha256_bytes(payload.encode())
-        cache_key = sha256_bytes(
-            canonical_json(
-                {"model": self.model, "prompt_version": self.prompt_version, "input_hash": input_hash}
-            ).encode()
-        )
-        verification_id = "ver_" + cache_key[:24]
+        verification_id, cache_key = verification_identity(self.model, self.prompt_version, input_hash)
         cache_path = self.cache_dir / f"{cache_key}.json" if self.cache_dir else None
         if cache_path and cache_path.exists():
             cached = json.loads(cache_path.read_text(encoding="utf-8"))

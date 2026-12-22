@@ -10,11 +10,12 @@ from pathlib import Path
 from mneme.core.paths import data_dir
 
 from .export import export_snapshot
+from .harness import DEFAULT_HARNESS_MODEL, apply_verdicts_file
 from .pdf_tables import mine_pdf_tables
 from .persist import persist_dataset
 from .profiles import list_profiles
 from .tabular import mine_tabular
-from .verifier import LLMVerifier, VerificationError, verify_observations
+from .verifier import VerificationError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,9 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
     mine.add_argument("--title")
     mine.add_argument("--doi")
     mine.add_argument("--pmid")
-    mine.add_argument("--verify-llm", action=argparse.BooleanOptionalAction, default=True)
-    mine.add_argument("--endpoint")
-    mine.add_argument("--model")
+    mine.add_argument("--verdicts", help="JSONL or JSON verdicts file returned by verification subagents")
+    mine.add_argument("--verifier-model", default=DEFAULT_HARNESS_MODEL)
     mine.add_argument("--cache-dir", default=str(data_dir() / "verification_cache"))
     mine.add_argument("--persist", action="store_true", help="Upsert results into PostgreSQL")
     mine.add_argument("--no-parquet", action="store_true")
@@ -48,16 +48,16 @@ def run_mine(args: argparse.Namespace) -> int:
     )
     observations = result.observations
     verifications = []
-    if args.verify_llm:
-        verifier = LLMVerifier(
-            endpoint=args.endpoint,
-            model=args.model,
-            cache_dir=args.cache_dir,
-        )
+    if args.verdicts:
         try:
-            observations, verifications = verify_observations(observations, verifier)
+            observations, verifications = apply_verdicts_file(
+                observations,
+                args.verdicts,
+                model=args.verifier_model,
+                cache_dir=args.cache_dir,
+            )
         except VerificationError as error:
-            print(f"LLM verification failed: {error}", file=sys.stderr)
+            print(f"verdict validation failed: {error}", file=sys.stderr)
             return 2
     manifest = export_snapshot(
         result.dataset,
@@ -66,6 +66,7 @@ def run_mine(args: argparse.Namespace) -> int:
         args.output_dir,
         verifications=verifications,
         parquet=not args.no_parquet,
+        verifier_model=args.verifier_model,
     )
     if args.persist:
         from mneme.db import get_conn
@@ -79,7 +80,8 @@ def run_mine(args: argparse.Namespace) -> int:
         "dataset_id": result.dataset.dataset_id,
         "output": str(Path(args.output_dir) / result.dataset.dataset_id),
         "counts": manifest["counts"],
-        "verified_llm": bool(args.verify_llm),
+        "verification": "applied" if args.verdicts else "pending",
+        "tasks": str(Path(args.output_dir) / result.dataset.dataset_id / "verification_tasks.json"),
     }
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0

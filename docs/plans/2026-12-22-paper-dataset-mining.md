@@ -10,7 +10,7 @@ Mine experimental datasets from paper supplements and source-data files into ver
 ## Decisions
 
 - Deterministic parsers handle CSV and XLSX files first. LLMs verify outputs and never supply numeric values.
-- Every observation needs an LLM verdict before it can be marked verified.
+- Every observation needs a verification verdict from a harness subagent before it can be marked verified.
 - Outputs live in PostgreSQL plus local CSV and Parquet snapshots.
 - Nextcloud is not used for this pipeline.
 - Initial study profiles are `receptor_affinity` and `pharmacokinetics`. The observation schema and profile registry are generic for later study types.
@@ -21,8 +21,8 @@ Mine experimental datasets from paper supplements and source-data files into ver
 2. Read a JSON column mapping that selects a versioned study profile and maps headers to observation fields.
 3. Parse each value cell with the deterministic normalizer and profile unit rules.
 4. Create one observation per value cell with cell-level provenance, validation flags and a content-addressed ID.
-5. Send each observation and its source row evidence to the LLM verifier.
-6. Cache the structured verdict by model, prompt version and input hash.
+5. Write a deterministic `verification_tasks.json` packet with each observation and its source row evidence.
+6. Subagents review the packet and return strict JSON or JSONL verdicts.
 7. Apply the acceptance policy: clean validation, verdict `verified`, confidence at least 0.8, no issues and no proposed corrections.
 8. Export a local snapshot and optionally upsert the dataset, observations and verifications into PostgreSQL.
 
@@ -51,7 +51,7 @@ Values with unsupported metrics, units, missing values or out-of-range conversio
 
 ## LLM Verification Contract
 
-The verifier receives the normalized observation and the original source row evidence. It returns strict JSON with `observation_id`, `verdict`, `confidence`, `issues`, `corrected` and `reason`.
+The verifier receives the normalized observation and the original source row evidence. It returns strict JSON with `observation_id`, `verdict`, `confidence`, `issues`, `corrected` and `reason`. Subagents work from `verification_tasks.json`; verdicts are supplied with `--verdicts` and validated against the task packet.
 
 | Condition | Observation status |
 |---|---|
@@ -60,7 +60,7 @@ The verifier receives the normalized observation and the original source row evi
 | Verdict `rejected` | `rejected` |
 | LLM not run | `unverified` |
 
-Malformed responses, missing fields or endpoint failures raise an error. The CLI exits without exporting a verified snapshot. Cached responses are keyed by SHA-256 of model, prompt version and canonical input payload, so repeated runs reuse the same verdict.
+Malformed responses, missing fields, unknown observation IDs or duplicate verdicts raise an error. The CLI exits without exporting a verified snapshot. Verdicts are cached by SHA-256 of model, prompt version and canonical input payload, so repeated runs reuse the same result.
 
 ## Snapshot Layout
 
@@ -74,6 +74,7 @@ data/datasets/<dataset_id>/
   observations.parquet
   verified_observations.parquet
   verifications.json
+  verification_tasks.json
   skipped.json
   manifest.json
 ```
@@ -88,15 +89,23 @@ uv run mneme-mine-dataset mine \
   --input packages/mneme-pipeline/tests/fixtures/mining/paper_table.pdf \
   --mapping packages/mneme-pipeline/tests/fixtures/mining/paper_table.mapping.json \
   --output-dir data/datasets \
-  --verify-llm \
   --persist
 ```
 
-LLM connection settings use `MNEME_LLM_ENDPOINT`, `MNEME_LLM_MODEL` and optional `MNEME_LLM_API_KEY`. Use `--no-verify-llm` only for deterministic extraction previews, which remain `unverified`.
+This writes `verification_tasks.json` and leaves rows `unverified`. After subagents review the packet and write a verdicts file, apply it:
+
+```bash
+uv run mneme-mine-dataset mine \
+  --input packages/mneme-pipeline/tests/fixtures/mining/paper_table.pdf \
+  --mapping packages/mneme-pipeline/tests/fixtures/mining/paper_table.mapping.json \
+  --output-dir data/datasets \
+  --verdicts verdicts.jsonl \
+  --persist
+```
 
 ## Verification
 
-- Unit tests cover CSV, XLSX and PDF table parsing, cell provenance, unit conversions, p-value log conversion, censored values, ranges, SEM capture, validation flags, verifier schema checks, cache reuse, acceptance policy and deterministic CSV, Parquet and manifest output.
+- Unit tests cover CSV, XLSX and PDF table parsing, cell provenance, unit conversions, p-value log conversion, censored values, ranges, SEM capture, validation flags, subagent task packet determinism, verdict validation, acceptance policy and deterministic CSV, Parquet and manifest output.
 - PostgreSQL integration tests run against a disposable test database when `MNEME_TEST_PG_DSN` is set.
 
 ## Next Steps

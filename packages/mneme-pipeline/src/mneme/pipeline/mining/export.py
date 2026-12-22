@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from .harness import DEFAULT_HARNESS_MODEL, write_verification_tasks
 from .models import OBSERVATION_COLUMNS, DatasetRecord, Observation, VerificationResult
 from .tabular import canonical_json, sha256_file
 
@@ -61,6 +62,7 @@ def export_snapshot(
     *,
     verifications: list[VerificationResult] = (),
     parquet: bool = True,
+    verifier_model: str = DEFAULT_HARNESS_MODEL,
 ) -> dict[str, Any]:
     """Write a self-contained local snapshot and return its manifest."""
     root = Path(output_dir) / dataset.dataset_id
@@ -95,6 +97,7 @@ def export_snapshot(
         json.dumps(verification_rows, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    write_verification_tasks(root / "verification_tasks.json", ordered, model=verifier_model)
 
     if parquet:
         write_parquet_from_csv(root / "observations.csv", root / "observations.parquet")
