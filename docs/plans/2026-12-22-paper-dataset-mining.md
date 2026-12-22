@@ -115,3 +115,16 @@ uv run mneme-mine-dataset mine \
 3. Add source ledger records for papers, supplements and download provenance.
 4. Add batch manifests and cross-dataset snapshot exports.
 5. Resolve substance and target names against the catalog and UniProt dictionaries.
+
+## Wikipedia Study List
+
+Wikipedia pharmacology tables carry citation markers on values and in the text immediately below the table. The study harvester resolves those markers through each article's reference list and merges them into a deduplicated list with DOI, PMID, PMCID, title, authors, year, journal and source table provenance.
+
+```bash
+mneme-mine-dataset wikipedia-studies \
+  --cache-dir data/wikipedia_cache \
+  --out data/studies.jsonl \
+  --summary data/studies_summary.json
+```
+
+The command merges new studies into an existing list by default. Use `--replace` for a fresh build, or `--seed TITLE --depth N` to walk cached wiki links recursively from selected articles. Citation identifiers are grouped across pages, so the same study cited with a DOI on one page and a PMID on another becomes one record.

@@ -16,6 +16,7 @@ from .persist import persist_dataset
 from .profiles import list_profiles
 from .tabular import mine_tabular
 from .verifier import VerificationError
+from .wikipedia_studies import harvest_wikipedia_studies, load_studies, write_studies
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,6 +35,16 @@ def build_parser() -> argparse.ArgumentParser:
     mine.add_argument("--persist", action="store_true", help="Upsert results into PostgreSQL")
     mine.add_argument("--no-parquet", action="store_true")
     subparsers.add_parser("profiles", help="List installed study profiles")
+    wiki = subparsers.add_parser(
+        "wikipedia-studies", help="Add studies cited by Wikipedia pharmacology tables to a study list"
+    )
+    wiki.add_argument("--cache-dir", default=str(data_dir() / "wikipedia_cache"))
+    wiki.add_argument("--out", default=str(data_dir() / "studies.jsonl"))
+    wiki.add_argument("--seed", action="append", help="Starting Wikipedia page title; repeatable")
+    wiki.add_argument("--depth", type=int, default=0, help="Recursively follow cached wiki links")
+    wiki.add_argument("--max-pages", type=int)
+    wiki.add_argument("--replace", action="store_true", help="Rebuild the list instead of merging")
+    wiki.add_argument("--summary", help="Optional path for a JSON summary")
     return parser
 
 
@@ -93,6 +104,20 @@ def main(argv=None) -> int:
     if args.command == "profiles":
         for name in list_profiles():
             print(name)
+        return 0
+    if args.command == "wikipedia-studies":
+        existing = [] if args.replace else load_studies(args.out)
+        studies, summary = harvest_wikipedia_studies(
+            args.cache_dir,
+            seeds=args.seed,
+            depth=args.depth,
+            max_pages=args.max_pages,
+            existing=existing,
+        )
+        write_studies(args.out, studies)
+        if args.summary:
+            Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2, sort_keys=True))
         return 0
     if args.command == "mine":
         return run_mine(args)
