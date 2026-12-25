@@ -46,7 +46,6 @@ uv run --env-file .env mneme-audit
 | Test an ingest without writing | `uv run --env-file .env mneme-ingest --source bindingdb --path dump.tsv --dry-run` |
 | Mine and review paper datasets | `uv run --env-file .env mneme-mine-dataset --help` |
 | Promote verified observations | `uv run --env-file .env mneme-mine-dataset promote-datasets` |
-| Export for Nepenthe Journal | `uv run --env-file .env mneme-export-journal --catalog substances.sqlite --out affinity.json` |
 
 The full command and configuration reference is in [docs/USAGE.md](docs/USAGE.md).
 
