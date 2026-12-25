@@ -1,7 +1,7 @@
 """Export MNEME canonical affinities into the Journal's payload shapes.
 
-One JSON keyed by catalog substance id, with the five buckets the app decodes:
-bindingdbData, chemblData, pdspData, iupharData, wikipediaData.
+One JSON keyed by catalog substance id, with the six buckets the app decodes:
+bindingdbData, chemblData, pdspData, iupharData, wikipediaData, mnemeData.
 
     mneme-export-journal --catalog substances.sqlite --out mneme_affinity.json
 """
@@ -26,6 +26,24 @@ QUERY = """
     FROM v_canonical_affinity m
     JOIN substances s ON s.id = m.substance_id
     LEFT JOIN targets t ON t.uniprot_id = m.target_id
+    WHERE m.representative_source <> 'paper_mining'
+      AND COALESCE(m.representative_upstream, '') <> 'paper_mining'
+"""
+
+PAPER_QUERY = """
+    SELECT m.substance_id, s.cid, s.name, s.inchikey,
+           m.target_id, t.name, t.gene, m.species,
+           m.metric_type, m.action_type, m.value_nm, m.relation, m.emax,
+           m.source, m.upstream_source, m.source,
+           m.pmid, m.doi, 1, m.source_url
+    FROM measurements m
+    JOIN substances s ON s.id = m.substance_id
+    LEFT JOIN targets t ON t.uniprot_id = m.target_id
+    WHERE m.source = 'paper_mining'
+      AND m.evidence_tier = 'primary'
+      AND m.confidence <> 'low'
+      AND (m.value_nm > 0 OR m.emax IS NOT NULL)
+    ORDER BY m.id
 """
 
 EMAX_QUERY = """
@@ -64,6 +82,7 @@ ARRAYS = {
     "pdspData": "records",
     "iupharData": "interactions",
     "wikipediaData": "records",
+    "mnemeData": "records",
 }
 
 BUCKET = {
@@ -73,6 +92,7 @@ BUCKET = {
     "nimh_pdsp": "pdspData",
     "iuphar": "iupharData",
     "wikipedia": "wikipediaData",
+    "paper_mining": "mnemeData",
 }
 
 FALLBACK = {"bindingdb": "bindingdbData", "chembl": "chemblData", "gtopdb": "iupharData", "wikipedia": "wikipediaData"}
@@ -156,6 +176,40 @@ def records_for(row) -> list[tuple[str, dict]]:
                 "affinityNM": value,
                 "pmid": pmid or "",
             }
+        elif bucket == "mnemeData":
+            if metric == "Emax":
+                if emax is None:
+                    record = None
+                else:
+                    record = {
+                        "targetName": name,
+                        "targetId": target_id,
+                        "gene": gene,
+                        "species": species,
+                        "type": "Emax",
+                        "value": emax,
+                        "units": "%",
+                        "relation": relation,
+                        "action": action,
+                        "pmid": pmid or "",
+                        "doi": doi or "",
+                        "source": "MNEME",
+                    }
+            elif value is not None:
+                record = {
+                    "targetName": name,
+                    "targetId": target_id,
+                    "gene": gene,
+                    "species": species,
+                    "type": metric,
+                    "value": value,
+                    "units": "nM",
+                    "relation": relation,
+                    "action": action,
+                    "pmid": pmid or "",
+                    "doi": doi or "",
+                    "source": "MNEME",
+                }
         elif bucket == "chemblData":
             if metric == "Emax" and emax is not None:
                 record = {
@@ -242,6 +296,23 @@ def build(catalog: str, scope_path: str | None = None) -> dict:
             if not parsed:
                 key = row[14] or row[13] or "unknown"
                 skipped[key] = skipped.get(key, 0) + 1
+                continue
+            for catalog_id in targets:
+                payload = payloads.setdefault(catalog_id, {})
+                for bucket, record in parsed:
+                    payload.setdefault(bucket, {ARRAYS[bucket]: []})[ARRAYS[bucket]].append(record)
+                    counts[bucket] = counts.get(bucket, 0) + 1
+
+        cursor.execute(PAPER_QUERY)
+        for row in cursor:
+            mneme_id, cid, substance_name, inchikey = row[0], row[1], row[2], row[3]
+            targets = catalog_targets(cid, inchikey, substance_name, by_cid, by_inchikey, by_name)
+            if not targets:
+                unmatched.add(mneme_id)
+                continue
+            parsed = records_for(row)
+            if not parsed:
+                skipped["paper_mining"] = skipped.get("paper_mining", 0) + 1
                 continue
             for catalog_id in targets:
                 payload = payloads.setdefault(catalog_id, {})
