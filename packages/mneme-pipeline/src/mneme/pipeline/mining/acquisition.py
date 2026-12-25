@@ -16,7 +16,7 @@ from urllib.parse import quote, unquote
 import requests
 from rapidfuzz import fuzz
 
-from .tabular import sha256_bytes, sha256_file
+from .tabular import sha256_bytes
 from .zotero_index import match_zotero, normalize_title
 
 HEADERS = {"User-Agent": "MNEME/1.0 (mailto:mneme@example.org)"}
@@ -202,57 +202,112 @@ def _supplement_urls_from_xml(xml_path: Path, pmcid: str) -> list[str]:
     return urls
 
 
-def _fetch_supplements(pmcid: str, xml_path: Path, dest_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def valid_supplement_bytes(content: bytes, suffix: str) -> tuple[bool, str]:
+    """Reject HTML challenge pages and mismatched binaries before saving supplements."""
+    if not content or len(content) < 100:
+        return False, "too_small"
+    head = content[:512].lower().lstrip()
+    if (
+        head.startswith(b"<!doctype html")
+        or head.startswith(b"<html")
+        or b"recaptcha" in head
+        or b"just a moment" in head
+    ):
+        return False, "html_challenge_or_page"
+    if suffix == ".pdf":
+        return (True, "pdf") if content.startswith(b"%PDF-") else (False, "not_pdf")
+    if suffix in (".xlsx", ".docx", ".zip"):
+        return (True, "zip") if content.startswith(b"PK") else (False, "not_zip_container")
+    if suffix in (".xls", ".doc"):
+        ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+        return (True, "ole") if content.startswith(ole) else (False, "not_ole_container")
+    if suffix in (".csv", ".tsv", ".txt", ".json"):
+        return (True, "text")
+    return (False, f"unsupported_suffix:{suffix}")
+
+
+def _fallback_supplement_urls(doi: str | None, raw_name: str) -> list[str]:
+    urls: list[str] = []
+    if not doi:
+        return urls
+    if doi.startswith("10.1371/journal.pone."):
+        match = re.search(r"\.(s\d+)\.", raw_name, re.IGNORECASE)
+        if match:
+            supplement_id = match.group(1).lower()
+            urls.append(
+                f"https://journals.plos.org/plosone/article/file?id={quote(doi, safe='')}.{supplement_id}&type=supplementary"
+            )
+    if doi.startswith(("10.1038/", "10.1007/", "10.1186/")):
+        urls.append(f"https://static-content.springer.com/esm/art%3A{quote(doi, safe='')}/MediaObjects/{raw_name}")
+    return urls
+
+
+def _fetch_supplements(
+    pmcid: str,
+    xml_path: Path,
+    dest_dir: Path,
+    doi: str | None = None,
+    fallback_filenames: list[str] | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     dest_dir.mkdir(parents=True, exist_ok=True)
     attempts: list[dict[str, Any]] = []
     files: list[dict[str, Any]] = []
-    urls: list[str] = []
-    endpoint = f"{EPMC_REST}/{pmcid}/supplementaryFiles"
-    try:
-        _throttle("europepmc", 0.15)
-        response = _get(endpoint, timeout=10, retries=1)
-        if response.status_code == 200:
-            content_type = response.headers.get("content-type", "")
-            if "json" in content_type:
-                urls.extend(_extract_urls(response.json()))
-            else:
-                text = response.text
-                urls.extend(re.findall(r"https?://[^\s\"'<>]+", text))
-            attempts.append(_source_entry("europepmc_supplements", "listed", url=endpoint, count=len(urls)))
-        else:
-            attempts.append(
-                _source_entry("europepmc_supplements", "unavailable", url=endpoint, reason=str(response.status_code))
-            )
-    except Exception as error:
-        attempts.append(_source_entry("europepmc_supplements", "error", url=endpoint, reason=type(error).__name__))
-    urls.extend(_supplement_urls_from_xml(xml_path, pmcid))
-    seen = set()
-    for url in urls:
+    candidates: list[tuple[str, str, str]] = []
+    seen_names: set[str] = set()
+    for url in _supplement_urls_from_xml(xml_path, pmcid):
         url = unquote(url).rstrip(".,;")
-        if not url.startswith("http") or url in seen:
-            continue
-        seen.add(url)
-        suffix = Path(url.split("?", 1)[0]).suffix.lower()
-        if suffix not in SUPPLEMENT_EXTENSIONS:
-            continue
-        filename = _safe_name(Path(url.split("?", 1)[0]).name, f"supplement_{len(files)}")
+        raw_name = Path(url.split("?", 1)[0]).name
+        suffix = Path(raw_name).suffix.lower()
+        if suffix in SUPPLEMENT_EXTENSIONS and raw_name not in seen_names:
+            seen_names.add(raw_name)
+            candidates.append((url, raw_name, suffix))
+    for raw_name in fallback_filenames or []:
+        suffix = Path(raw_name).suffix.lower()
+        if suffix in SUPPLEMENT_EXTENSIONS and raw_name not in seen_names:
+            seen_names.add(raw_name)
+            candidates.append(("", raw_name, suffix))
+    for original_url, raw_name, suffix in candidates:
+        filename = _safe_name(raw_name, f"supplement_{len(files)}")
         target = dest_dir / filename
         if target.exists():
-            files.append(
-                {
-                    "file": f"supplements/{filename}",
-                    "url": url,
-                    "sha256": sha256_file(target),
-                    "bytes": target.stat().st_size,
-                }
-            )
+            existing = target.read_bytes()
+            ok, _ = valid_supplement_bytes(existing, suffix)
+            if ok:
+                files.append(
+                    {
+                        "file": f"supplements/{filename}",
+                        "url": original_url,
+                        "sha256": sha256_bytes(existing),
+                        "bytes": len(existing),
+                    }
+                )
+                continue
+            target.unlink()
+        urls = _fallback_supplement_urls(doi, raw_name)
+        if original_url and "/pmc/articles/" not in original_url and original_url not in urls:
+            urls.insert(0, original_url)
+        if suffix not in SUPPLEMENT_EXTENSIONS:
             continue
-        try:
-            response = _get(url, timeout=45, retries=1)
-        except Exception as error:
-            attempts.append(_source_entry("supplement_download", "error", url=url, reason=type(error).__name__))
-            continue
-        if response.status_code == 200 and response.content and len(response.content) > 100:
+        downloaded = False
+        for url in urls:
+            try:
+                response = _get(url, timeout=30, retries=1)
+            except Exception as error:
+                attempts.append(_source_entry("supplement_download", "error", url=url, reason=type(error).__name__))
+                continue
+            if response.status_code != 200:
+                attempts.append(
+                    _source_entry("supplement_download", "http_error", url=url, reason=str(response.status_code))
+                )
+                continue
+            ok, reason = valid_supplement_bytes(response.content, suffix)
+            if not ok:
+                attempts.append(
+                    _source_entry(
+                        "supplement_download", "rejected", url=url, reason=reason, bytes=len(response.content)
+                    )
+                )
+                continue
             target.write_bytes(response.content)
             files.append(
                 {
@@ -263,10 +318,10 @@ def _fetch_supplements(pmcid: str, xml_path: Path, dest_dir: Path) -> tuple[list
                 }
             )
             attempts.append(_source_entry("supplement_download", "downloaded", url=url, bytes=len(response.content)))
-        else:
-            attempts.append(
-                _source_entry("supplement_download", "http_error", url=url, reason=str(response.status_code))
-            )
+            downloaded = True
+            break
+        if not downloaded and not urls:
+            attempts.append(_source_entry("supplement_download", "unavailable", url=original_url or raw_name))
     return files, attempts
 
 
@@ -487,7 +542,7 @@ def acquire_study(
                 has_supplements = True
             if has_supplements:
                 supplement_files, supplement_attempts = _fetch_supplements(
-                    pmcid, xml_path or (dest / "fulltext.xml"), dest / "supplements"
+                    pmcid, xml_path or (dest / "fulltext.xml"), dest / "supplements", doi=doi
                 )
                 supplements.extend(supplement_files)
                 attempts.extend(supplement_attempts)

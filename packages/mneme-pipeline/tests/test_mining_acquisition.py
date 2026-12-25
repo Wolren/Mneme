@@ -56,3 +56,53 @@ def test_acquire_study_uses_local_pdf_and_checkpoints(tmp_path, monkeypatch):
     summary = acquisition.summarize_directory(out)
     assert summary["available"] == 1
     assert summary["with_pdf"] == 1
+
+
+def test_valid_supplement_bytes_rejects_html_challenge_and_checks_magic():
+    challenge = (
+        b"<!doctype html><html><head><base href='https://www.google.com/recaptcha/challengepage/'></head></html>"
+    )
+    assert acquisition.valid_supplement_bytes(challenge, ".pdf") == (False, "html_challenge_or_page")
+    assert acquisition.valid_supplement_bytes(challenge, ".xlsx") == (False, "html_challenge_or_page")
+    assert acquisition.valid_supplement_bytes(b"%PDF-1.7\n" + b"0" * 120, ".pdf") == (True, "pdf")
+    assert acquisition.valid_supplement_bytes(b"PK\x03\x04" + b"0" * 120, ".docx") == (True, "zip")
+    assert acquisition.valid_supplement_bytes(b"not a pdf" * 20, ".pdf") == (False, "not_pdf")
+
+
+def test_fetch_supplements_uses_plos_fallback_and_rejects_challenge(tmp_path, monkeypatch):
+    import types
+
+    xml = tmp_path / "fulltext.xml"
+    xml.write_text(
+        '<article xmlns:xlink="http://www.w3.org/1999/xlink"><supplementary-material xlink:href="pone.0059334.s001.pdf"/></article>',
+        encoding="utf-8",
+    )
+    pdf_bytes = b"%PDF-1.7\n" + b"0" * 200
+
+    def fake_get_ok(url, **kwargs):
+        if "journals.plos.org" in url:
+            return types.SimpleNamespace(status_code=200, content=pdf_bytes)
+        return types.SimpleNamespace(status_code=404, content=b"")
+
+    monkeypatch.setattr(acquisition, "_get", fake_get_ok)
+    files, attempts = acquisition._fetch_supplements(
+        "PMC3602154", xml, tmp_path / "supplements", doi="10.1371/journal.pone.0059334"
+    )
+    assert len(files) == 1
+    assert files[0]["file"] == "supplements/pone.0059334.s001.pdf"
+    assert "journals.plos.org" in files[0]["url"]
+    assert any(item["status"] == "downloaded" for item in attempts)
+
+    challenge = (
+        b"<!doctype html><html><head><base href='https://www.google.com/recaptcha/challengepage/'></head></html>"
+    )
+    monkeypatch.setattr(
+        acquisition,
+        "_get",
+        lambda url, **kwargs: types.SimpleNamespace(status_code=200, content=challenge),
+    )
+    files2, attempts2 = acquisition._fetch_supplements(
+        "PMC3602154", xml, tmp_path / "supplements2", doi="10.1371/journal.pone.0059334"
+    )
+    assert files2 == []
+    assert any(item["status"] == "rejected" and item["reason"] == "html_challenge_or_page" for item in attempts2)

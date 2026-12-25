@@ -19,6 +19,7 @@ from .paper_work import run_paper_jobs
 from .pdf_tables import mine_pdf_tables
 from .persist import persist_dataset
 from .profiles import list_profiles
+from .supplement_tables import harvest_supplement_tables
 from .tabular import mine_tabular
 from .verifier import VerificationError
 from .wikipedia_studies import harvest_wikipedia_studies, load_studies, write_studies
@@ -68,6 +69,12 @@ def build_parser() -> argparse.ArgumentParser:
     tables.add_argument("--index", default=str(data_dir() / "paper_tables_index.jsonl"))
     tables.add_argument("--summary")
     tables.add_argument("--workers", type=int, default=6)
+    supplement_tables = subparsers.add_parser(
+        "supplement-tables", help="Extract tables from validated supplementary files"
+    )
+    supplement_tables.add_argument("--studies-dir", default=str(data_dir() / "studies"))
+    supplement_tables.add_argument("--index", default=str(data_dir() / "supplement_tables_index.jsonl"))
+    supplement_tables.add_argument("--summary")
     tasks = subparsers.add_parser("paper-tasks", help="Build subagent work packets from extracted paper tables")
     tasks.add_argument("--index", default=str(data_dir() / "paper_tables_index.jsonl"))
     tasks.add_argument("--out-dir", default=str(data_dir() / "paper_tasks"))
@@ -190,6 +197,12 @@ def main(argv=None) -> int:
         return 0
     if args.command == "tables":
         summary = harvest_all_tables(args.studies_dir, args.index, workers=args.workers)
+        if args.summary:
+            Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0
+    if args.command == "supplement-tables":
+        summary = harvest_supplement_tables(args.studies_dir, args.index)
         if args.summary:
             Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=2, sort_keys=True))

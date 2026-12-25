@@ -11,7 +11,9 @@ from typing import Any
 from .tabular import canonical_json, sha256_file
 
 PHARMACOLOGY_RE = re.compile(
-    r"(?i)\b(ki|kd|ic50|ec50|emax|efficacy|pki|pkd|pic50|pec50|affinity|binding|receptor|agonist|antagonist)\b"
+    r"(?i)(?:\b(?:ki|kd|ic50|ec50|emax|efficacy|pki|pkd|pic50|pec50|affinity|binding|receptor|agonist|antagonist"
+    r"|nmda|dat|sert|net|dopamine|serotonin|opioid|muscarinic|adrenergic|histamine|mao|transporter|cmax|tmax|auc|clint|clearance)\b"
+    r"|5-ht|\bsigma\b)"
 )
 
 
@@ -65,14 +67,14 @@ def extract_jats_tables(xml_path: str | Path) -> list[dict[str, Any]]:
     return tables
 
 
-def extract_pdf_tables_for_study(pdf_path: str | Path) -> list[dict[str, Any]]:
+def extract_pdf_tables_for_study(pdf_path: str | Path, max_pages: int | None = None) -> list[dict[str, Any]]:
     """Extract table grids from a PDF using pdfplumber with one-based pages."""
     import pdfplumber
 
     path = Path(pdf_path)
     tables = []
     with pdfplumber.open(path) as pdf:
-        for page_number, page in enumerate(pdf.pages, start=1):
+        for page_number, page in enumerate(pdf.pages[:max_pages], start=1):
             for table_index, table in enumerate(page.extract_tables() or []):
                 if not table or len(table) < 2:
                     continue
@@ -102,7 +104,7 @@ def is_likely_pharmacology(table: dict[str, Any]) -> bool:
             " ".join(table.get("headers") or []),
             table.get("caption") or "",
             " ".join(table.get("footnotes") or []),
-            " ".join(" ".join(row) for row in (table.get("rows") or [])[:3]),
+            " ".join(" ".join(row) for row in (table.get("rows") or [])[:20]),
         ]
     )
     return bool(PHARMACOLOGY_RE.search(text))
