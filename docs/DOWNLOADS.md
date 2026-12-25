@@ -30,7 +30,7 @@ The snapshot contains 18 public tables and 168,478 rows:
 | `assays` | 26,551 |
 | Other tables | 4,942 |
 
-Raw PDFs, downloaded dumps, caches and local filesystem paths stay out of the public snapshot. Local paths in database provenance rows were replaced with relative or redacted values. Upstream datasets keep their original terms and attribution, listed on each measurement through source, source record, study key and citation fields.
+Raw PDFs, downloaded dumps, caches and local filesystem paths stay out of the public snapshot. Local paths in database provenance rows were replaced with relative or redacted values. MNEME's own code and documentation use the MIT License. Upstream datasets keep their original terms and attribution, listed on each measurement through source, source record, study key and citation fields.
 
 ## Download for people
 

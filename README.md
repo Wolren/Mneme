@@ -9,6 +9,7 @@ A traceable database of pharmacology measurements from public datasets and publi
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-database-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![uv](https://img.shields.io/badge/managed%20with-uv-DE5FE9)](https://docs.astral.sh/uv/)
 [![Ruff](https://img.shields.io/badge/code%20style-Ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/Wolren/Mneme/blob/main/LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/Wolren/Mneme)](https://github.com/Wolren/Mneme/commits/main)
 
 </div>
@@ -88,4 +89,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Community
 
 ## License
 
-No license has been selected for MNEME yet. Choose and add one before distributing the project or accepting external contributions.
+MNEME's source code, original documentation and original tooling are released under the [MIT License](LICENSE).
+
+The public database also contains measurements from third-party sources such as ChEMBL, BindingDB, Wikipedia, IUPHAR and published papers. Those parts keep their original terms and attribution requirements. Check the source terms before redistributing the data.

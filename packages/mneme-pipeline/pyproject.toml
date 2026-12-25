@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "mneme-pipeline"
 version = "0.1.0"
 description = "Literature extraction, entity resolution and validation for MNEME"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "duckdb==2.0.1",

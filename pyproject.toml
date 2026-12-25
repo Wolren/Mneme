@@ -2,6 +2,7 @@
 name = "mneme-workspace"
 version = "0.1.0"
 description = "Workspace for the MNEME pharmacology data platform"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "mneme-analytics==0.1.0",
