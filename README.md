@@ -6,6 +6,9 @@ A traceable database of pharmacology measurements from public datasets and publi
 
 [![CI](https://github.com/Wolren/Mneme/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Wolren/Mneme/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python)](https://github.com/Wolren/Mneme/blob/main/pyproject.toml)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-database-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![uv](https://img.shields.io/badge/managed%20with-uv-DE5FE9)](https://docs.astral.sh/uv/)
+[![Ruff](https://img.shields.io/badge/code%20style-Ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 [![Last commit](https://img.shields.io/github/last-commit/Wolren/Mneme)](https://github.com/Wolren/Mneme/commits/main)
 
 </div>
