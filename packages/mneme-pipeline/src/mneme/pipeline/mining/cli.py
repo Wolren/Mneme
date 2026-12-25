@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from mneme.core.paths import data_dir
+from mneme.db import get_conn
 
 from .acquisition import acquire_studies, summarize_directory
 from .acquisition import load_studies as load_study_list
@@ -19,6 +20,7 @@ from .paper_work import run_paper_jobs
 from .pdf_tables import mine_pdf_tables
 from .persist import persist_dataset
 from .profiles import list_profiles
+from .promote import PubChemNameLookup, promote_verified_datasets
 from .supplement_tables import harvest_supplement_tables
 from .tabular import mine_tabular
 from .verifier import VerificationError
@@ -75,6 +77,10 @@ def build_parser() -> argparse.ArgumentParser:
     supplement_tables.add_argument("--studies-dir", default=str(data_dir() / "studies"))
     supplement_tables.add_argument("--index", default=str(data_dir() / "supplement_tables_index.jsonl"))
     supplement_tables.add_argument("--summary")
+    promote = subparsers.add_parser("promote-datasets", help="Promote verified mining observations into measurements")
+    promote.add_argument("--scope", default=str(data_dir() / "catalog_scope.json"))
+    promote.add_argument("--pubchem-cache", default=str(data_dir() / "pubchem_name_cache.json"))
+    promote.add_argument("--no-pubchem", action="store_true")
     tasks = subparsers.add_parser("paper-tasks", help="Build subagent work packets from extracted paper tables")
     tasks.add_argument("--index", default=str(data_dir() / "paper_tables_index.jsonl"))
     tasks.add_argument("--out-dir", default=str(data_dir() / "paper_tasks"))
@@ -205,6 +211,15 @@ def main(argv=None) -> int:
         summary = harvest_supplement_tables(args.studies_dir, args.index)
         if args.summary:
             Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0
+    if args.command == "promote-datasets":
+        conn = get_conn()
+        try:
+            lookup = None if args.no_pubchem else PubChemNameLookup(args.pubchem_cache)
+            summary = promote_verified_datasets(conn, args.scope, pubchem=lookup.lookup if lookup else None)
+        finally:
+            conn.close()
         print(json.dumps(summary, indent=2, sort_keys=True))
         return 0
     if args.command == "paper-tasks":

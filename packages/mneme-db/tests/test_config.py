@@ -41,5 +41,5 @@ def test_connection_dsn_uses_environment(monkeypatch):
 def test_migrations_are_packaged_in_order():
     names = [entry.name for entry in _migration_files()]
     assert names[0] == "000_schema.sql"
-    assert names[-1] == "012_dataset_mining.sql"
+    assert names[-1] == "014_htr1f_target_correction.sql"
     assert names == sorted(names)
