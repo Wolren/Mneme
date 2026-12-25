@@ -52,6 +52,10 @@ uv run --env-file .env mneme-audit
 
 The full command and configuration reference is in [docs/USAGE.md](docs/USAGE.md).
 
+## Download the database
+
+The full public database is published as a versioned release. Download the [latest database snapshot](https://github.com/Wolren/Mneme/releases/latest) as a PostgreSQL dump or a single SQLite file. Agents can read `manifest.json` from the latest release for asset URLs, row counts and SHA-256 checksums. Restore and query examples are in [docs/DOWNLOADS.md](docs/DOWNLOADS.md).
+
 ## Data quality
 
 - **Primary and pooled data stay separate.** Primary measurements come from direct sources and curated papers. Wikipedia and other summary collections stay in a pooled tier for comparison. Pooled rows disappear from gap exports once primary coverage exists.
@@ -63,6 +67,7 @@ The full command and configuration reference is in [docs/USAGE.md](docs/USAGE.md
 
 | Guide | What it covers |
 |---|---|
+| [Database downloads](docs/DOWNLOADS.md) | Release files, checksums, restore commands and SQLite queries |
 | [Usage and reference](docs/USAGE.md) | Configuration, commands, evidence tiers, runtime files and dataset promotion |
 | [Architecture](docs/architecture.md) | Package boundaries, data flow and database design |
 | [Paper and dataset mining](docs/plans/2026-12-22-paper-dataset-mining.md) | Deterministic extraction, verification and promotion workflow |
